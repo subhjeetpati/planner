@@ -25,7 +25,6 @@ export async function loadData() {
   const tables = await db.transaction('r', [...TABLES], () => Promise.all(TABLES.map((name) => db.table<Row>(name).toArray())));
   set(mergeRows(data, Object.fromEntries(TABLES.map((name, i) => [name, tables[i]])) as Written));
   localStorage.removeItem('planner:stage-1'); // left by the first test page
-  void navigator.storage?.persist?.(); // asks the browser not to clear this when space runs low
   tabs?.addEventListener('message', (event: MessageEvent<Written>) => set(mergeRows(data, event.data)));
 }
 
