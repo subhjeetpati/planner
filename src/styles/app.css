@@ -192,3 +192,8 @@ main:focus { outline: none; }
 @media (min-width: 1200px) {
   .hero h1 { font-size: 44px; }
 }
+
+/* Keeps the longest date, "Wednesday 29 September", clear of the summit flag. */
+@media (min-width: 900px) and (max-width: 959px) {
+  .hero h1 { font-size: 30px; }
+}
