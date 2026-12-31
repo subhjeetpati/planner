@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react';
-import { untilMidnight } from './dates';
 
-/** The current moment. Moves on at local midnight, and whenever the app comes back to the front. */
+/** The current moment. Moves on every minute, and whenever the app comes back to the front. */
 export function useNow(): Date {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const refresh = () => {
       if (!document.hidden) setNow(new Date());
     };
-    // At most an hour, so the greeting keeps up too.
-    const timer = setTimeout(() => setNow(new Date()), Math.min(untilMidnight(now), 3_600_000) + 50);
+    // Every minute, on the minute, which also catches midnight.
+    const timer = setTimeout(() => setNow(new Date()), 60_000 - (now.getTime() % 60_000) + 20);
     document.addEventListener('visibilitychange', refresh);
     return () => {
       clearTimeout(timer);

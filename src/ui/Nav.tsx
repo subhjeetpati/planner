@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { NavLink } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { APP_NAME } from '../config';
 
 const icon = (children: ReactNode) => (
@@ -19,16 +19,19 @@ const TABS = [
 
 /** Five tabs along the bottom on a phone; a rail on the left, with Habits, from 900px. */
 export function Nav() {
+  const { pathname } = useLocation();
+  // Another day is still the Today screen.
+  const current = pathname.startsWith('/day/') ? '/' : pathname;
   return (
     <nav className="nav" aria-label="Main">
       <span className="nav-name">{APP_NAME}</span>
       <ul>
         {TABS.map((tab) => (
           <li key={tab.to} className={tab.railOnly ? 'rail-only' : undefined}>
-            <NavLink to={tab.to} end={tab.to === '/'}>
+            <Link to={tab.to} aria-current={tab.to === current ? 'page' : undefined}>
               {tab.icon}
               {tab.label}
-            </NavLink>
+            </Link>
           </li>
         ))}
       </ul>

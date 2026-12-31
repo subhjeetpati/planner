@@ -46,14 +46,65 @@ export const formatDay = (key: DayKey) => format(key, { day: 'numeric', month: '
 /** "Thursday" */
 export const formatWeekday = (key: DayKey) => format(key, { weekday: 'long' });
 
+const fromDayNumber = (n: number): DayKey => new Date(n * DAY_MS).toISOString().slice(0, 10);
+
+/** True only for real calendar days, so 2027-02-30 is refused. */
+export const isDay = (value: unknown): value is DayKey =>
+  typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && fromDayNumber(dayNumber(value)) === value;
+
+export const addDays = (key: DayKey, days: number): DayKey => fromDayNumber(dayNumber(key) + days);
+
+/** 0 is Monday, 6 is Sunday. 1 January 1970 was a Thursday. */
+export const weekday = (key: DayKey) => (((dayNumber(key) + 3) % 7) + 7) % 7;
+
+export const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const;
+
+/** Every day of the month that `key` falls in. */
+export function monthDays(key: DayKey): DayKey[] {
+  const first = `${key.slice(0, 7)}-01`;
+  const days: DayKey[] = [];
+  for (let day = first; day.slice(0, 7) === key.slice(0, 7); day = addDays(day, 1)) days.push(day);
+  return days;
+}
+
+export const formatMonth = (key: DayKey) => format(key, { month: 'long' });
+
+/** "Today", "Tomorrow", "Yesterday", or "Fri 19 March", with the year when it isn't this one. */
+export function relativeDay(key: DayKey, today: DayKey): string {
+  const away = dayNumber(key) - dayNumber(today);
+  if (away === 0) return 'Today';
+  if (away === 1) return 'Tomorrow';
+  if (away === -1) return 'Yesterday';
+  const year = yearOf(key) === yearOf(today) ? '' : ` ${yearOf(key)}`;
+  return `${formatWeekday(key).slice(0, 3)} ${formatDay(key)}${year}`;
+}
+
+/** Minutes since local midnight. */
+export const minutesOf = (moment: Date) => moment.getHours() * 60 + moment.getMinutes();
+
+/** 660 is "11:00 am" */
+export function formatTime(minutes: number): string {
+  const hour = Math.floor(minutes / 60);
+  return `${hour % 12 || 12}:${pad(minutes % 60)} ${hour < 12 ? 'am' : 'pm'}`;
+}
+
+/** 90 is "1 h 30 min" */
+export function formatLength(minutes: number): string {
+  const hours = Math.floor(minutes / 60);
+  return [hours && `${hours} h`, minutes % 60 && `${minutes % 60} min`].filter(Boolean).join(' ');
+}
+
+/** "Every day", "Weekdays", "Every Monday" or "Every Mon, Wed and Fri" */
+export function formatRepeat(days: readonly number[]): string {
+  if (days.length === 7) return 'Every day';
+  if (days.join() === '0,1,2,3,4') return 'Weekdays';
+  if (days.length === 1) return `Every ${WEEKDAYS[days[0]!]}`;
+  const names = days.map((d) => WEEKDAYS[d]!.slice(0, 3));
+  return `Every ${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+}
+
 export function greeting(moment: Date): string {
   const hour = moment.getHours();
   if (hour < 4 || hour >= 17) return 'Good evening';
   return hour < 12 ? 'Good morning' : 'Good afternoon';
-}
-
-/** Milliseconds until the local calendar day changes. */
-export function untilMidnight(moment: Date): number {
-  const next = new Date(moment.getFullYear(), moment.getMonth(), moment.getDate() + 1);
-  return next.getTime() - moment.getTime();
 }

@@ -6,6 +6,11 @@ import './styles/tokens.css';
 import './styles/app.css';
 import App from './App';
 import { startOffline } from './lib/offline';
+import { loadData } from './lib/store';
+import { showToast } from './lib/toast';
 
 startOffline();
-createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
+const root = createRoot(document.getElementById('root')!);
+loadData()
+  .catch(() => showToast("Nothing can be saved in this browser, so changes here won't last."))
+  .finally(() => root.render(<StrictMode><App /></StrictMode>));

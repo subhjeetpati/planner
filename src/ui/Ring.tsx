@@ -1,8 +1,9 @@
 const RADIUS = 45;
 const AROUND = 2 * Math.PI * RADIUS;
 
-/** Share done, from 0 to 1. The text beside it says the same thing, so it is hidden from screen readers. */
-export function Ring({ share }: { share: number }) {
+/** The day's percent, or null when nothing was due. The text beside it says the same, so screen readers skip this. */
+export function Ring({ percent }: { percent: number | null }) {
+  const share = (percent ?? 0) / 100;
   return (
     <div className="ring" aria-hidden="true">
       <svg width="104" height="104" viewBox="0 0 104 104" fill="none" strokeWidth="11">
@@ -19,7 +20,7 @@ export function Ring({ share }: { share: number }) {
           transform="rotate(-90 52 52)"
         />
       </svg>
-      <b>{Math.round(share * 100)}%</b>
+      <b>{percent === null ? '–' : `${percent}%`}</b>
     </div>
   );
 }

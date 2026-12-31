@@ -1,93 +1,143 @@
 import { useState } from 'react';
-import { dayKey, dayOfYear, daysInYear, formatDay, formatWeekday, greeting, yearOf, yearProgress } from '../lib/dates';
-import { openedAsApp, useOfflineReady } from '../lib/offline';
+import { Link, Navigate, useParams } from 'react-router-dom';
+import { addDays, dayKey, dayOfYear, daysInYear, formatDay, formatTime, formatWeekday, greeting, isDay, minutesOf, relativeDay, yearOf, yearProgress, type DayKey } from '../lib/dates';
+import { activeHabits, dueHabits, isTicked, setTick } from '../lib/habits';
+import { commit, commitWithUndo, useData } from '../lib/store';
+import { dayScore, distinct, isEditable, leftovers, letGo, moveLeftovers, nextUp, percent, plannedOn, tick, type Planned } from '../lib/tasks';
 import { useNow } from '../lib/useNow';
+import { AddTask } from '../ui/AddTask';
+import { HabitRow } from '../ui/HabitRow';
+import { BackIcon, ForwardIcon, SettingsIcon } from '../ui/icons';
 import { Mountain } from '../ui/Mountain';
 import { Ring } from '../ui/Ring';
-
-// Stage 1 test page. The list below is replaced by the real plan in stage 2.
-const CHECKS = [
-  { id: 'install', name: 'Add it to my home screen', how: 'iPhone: Share, then Add to Home Screen. Android: menu, then Install app.', area: 'body' },
-  { id: 'open', name: 'Open it from its icon', how: 'No browser bar should show.', area: 'work' },
-  { id: 'offline', name: 'Open it in flight mode', how: 'Open it once with signal first.', area: 'mind' },
-  { id: 'tabs', name: 'Try all five tabs', how: 'Today, Week, Goals, Notes and Year.', area: 'life' },
-];
-const SAVED_AS = 'planner:stage-1';
-
-function readChecks(): string[] {
-  try {
-    const saved: unknown = JSON.parse(localStorage.getItem(SAVED_AS) ?? '[]');
-    return CHECKS.map((c) => c.id).filter((id) => Array.isArray(saved) && saved.includes(id));
-  } catch {
-    return [];
-  }
-}
+import { TaskEditor } from '../ui/TaskEditor';
+import { TaskRow } from '../ui/TaskRow';
 
 export function Today() {
+  const { day: asked } = useParams();
   const now = useNow();
   const today = dayKey(now);
-  const [done, setDone] = useState(readChecks);
-  const offlineReady = useOfflineReady();
+  if (asked !== undefined && (!isDay(asked) || asked === today)) return <Navigate to="/" replace />;
+  return <Day day={asked ?? today} today={today} now={now} />;
+}
 
-  const toggle = (id: string) => {
-    const next = done.includes(id) ? done.filter((d) => d !== id) : [...done, id];
-    setDone(next);
-    try {
-      localStorage.setItem(SAVED_AS, JSON.stringify(next));
-    } catch {
-      // Private browsing can refuse. The tick still shows until the page closes.
-    }
-  };
+const pathTo = (day: DayKey, today: DayKey) => (day === today ? '/' : `/day/${day}`);
+
+function Day({ day, today, now }: { day: DayKey; today: DayKey; now: Date }) {
+  const data = useData();
+  const [editing, setEditing] = useState<Planned | null>(null);
+  const plan = plannedOn(data, day);
+  const habits = dueHabits(data, day);
+  const score = dayScore(data, day);
+  const locked = !isEditable(day, today);
+  const near = relativeDay(day, today);
+  const named = ['Today', 'Yesterday', 'Tomorrow'].includes(near);
 
   return (
     <>
       <header className="hero">
-        <Mountain progress={yearProgress(today)} />
+        <Mountain progress={yearProgress(day)} />
         <div className="hero-text">
-          <h1>
-            <span className="weekday">{formatWeekday(today)} </span>
-            {formatDay(today)}
-          </h1>
-          <p>{greeting(now)}</p>
+          <div>
+            <h1>
+              <span className="weekday">{formatWeekday(day)} </span>
+              {formatDay(day)}
+            </h1>
+            <p>{day === today ? greeting(now) : near === 'Yesterday' || near === 'Tomorrow' ? near : yearOf(day) === yearOf(today) ? formatWeekday(day) : yearOf(day)}</p>
+          </div>
+          <Link className="round" to="/settings" aria-label="Settings"><SettingsIcon /></Link>
         </div>
       </header>
+
       <div className="sections">
         <div className="column">
-          <div className="summary">
-            <Ring share={done.length / CHECKS.length} />
-            <p role="status">
-              <strong>{done.length} of {CHECKS.length} done</strong>
-              <span className="muted small">Day {dayOfYear(today)} of {daysInYear(yearOf(today))}</span>
-            </p>
-          </div>
-          <section className="section">
-            <h2>Try stage 1</h2>
-            <div>
-              {CHECKS.map((check) => (
-                <button key={check.id} type="button" className="row" aria-pressed={done.includes(check.id)} onClick={() => toggle(check.id)} style={{ '--area': `var(--${check.area})` }}>
-                  <span className="box">
-                    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="var(--ground)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M2 7.5 5.5 11 12 3.5" />
-                    </svg>
-                  </span>
-                  <span className="row-text">
-                    <span className="row-name">{check.name}</span>
-                    <span className="row-meta">{check.how}</span>
-                  </span>
-                </button>
-              ))}
+          <div className="top">
+            <nav className="days" aria-label="Day">
+              <Link className="icon-button" to={pathTo(addDays(day, -1), today)} aria-label={`Day before, ${relativeDay(addDays(day, -1), today)}`}><BackIcon /></Link>
+              <span>{named ? `${near}, ${formatWeekday(day)}` : formatWeekday(day)}</span>
+              {day !== today && <Link className="text-button" to="/">Go to today</Link>}
+              <Link className="icon-button" to={pathTo(addDays(day, 1), today)} aria-label={`Day after, ${relativeDay(addDays(day, 1), today)}`}><ForwardIcon /></Link>
+            </nav>
+            <div className="summary">
+              <Ring percent={score && percent(score)} />
+              <div role="status">
+                <strong>{score ? `${score.done} of ${score.total} done` : 'Nothing planned'}</strong>
+                {day >= today && <span className="muted">{whatsNext(plan, score, day === today ? minutesOf(now) : 0)}</span>}
+                <span className="muted small">Day {dayOfYear(day)} of {daysInYear(yearOf(day))}</span>
+              </div>
             </div>
+          </div>
+
+          {day === today && <Leftovers items={leftovers(data, today)} today={today} />}
+          {locked && <p className="card muted">This day is closed. You can change today and the seven days before it.</p>}
+
+          <section className="section">
+            <h2>{day === today ? "Today's plan" : 'Plan'}</h2>
+            {plan.length ? (
+              <ul>
+                {plan.map((item) => (
+                  <TaskRow key={item.task.id} item={item} locked={locked} onTick={() => commit(tick(item))} onOpen={() => setEditing(item)} />
+                ))}
+              </ul>
+            ) : (
+              <p className="muted">{locked ? 'Nothing was planned.' : 'Nothing planned yet. Type something below, with a day or time if you like.'}</p>
+            )}
+            {!locked && <AddTask key={day} day={day} />}
           </section>
         </div>
+
         <section className="section">
-          <h2>What the app sees</h2>
-          <dl className="card facts">
-            <div><dt>Opened from its icon</dt><dd>{openedAsApp() ? 'Yes' : 'No, in a browser'}</dd></div>
-            <div><dt>Saved for offline</dt><dd>{offlineReady ? 'Yes' : 'Not yet'}</dd></div>
-            <div><dt>Version</dt><dd>{__APP_VERSION__}</dd></div>
-          </dl>
+          <div className="section-head">
+            <h2>Habits</h2>
+            {activeHabits(data).length > 0 && <Link className="text-button" to="/habits">Edit</Link>}
+          </div>
+          {habits.length > 0 ? (
+            <ul>
+              {habits.map((habit) => (
+                <HabitRow key={habit.id} data={data} habit={habit} day={day} today={today} locked={locked || day > today} onTick={() => commit({ ticks: [setTick(habit, day, !isTicked(data, habit, day))] })} />
+              ))}
+            </ul>
+          ) : activeHabits(data).length > 0 ? (
+            <p className="muted">No habits {day < today ? 'were' : 'are'} due on this day.</p>
+          ) : (
+            <>
+              <p className="muted">No habits yet. Start with one you want to do most days.</p>
+              <Link className="quiet" to="/habits">Add a habit</Link>
+            </>
+          )}
+          {day > today && habits.length > 0 && <p className="muted small">You can tick these when the day comes.</p>}
         </section>
       </div>
+
+      {editing && <TaskEditor item={editing} today={today} onClose={() => setEditing(null)} />}
     </>
+  );
+}
+
+function whatsNext(plan: Planned[], score: ReturnType<typeof dayScore>, minutes: number): string {
+  if (!score) return 'Add something below';
+  if (score.done === score.total) return 'Everything is done';
+  const next = nextUp(plan, minutes);
+  if (!next) return 'Next: your habits';
+  return `Next: ${next.task.title}${next.task.start === null ? '' : ` at ${formatTime(next.task.start)}`}`;
+}
+
+/** One line about unfinished tasks from the last seven days. */
+function Leftovers({ items, today }: { items: Planned[]; today: DayKey }) {
+  if (!items.length) return null;
+  const tasks = distinct(items);
+  const since = items.every((item) => item.day === addDays(today, -1)) ? 'yesterday' : 'earlier days';
+  const count = `${tasks.length} left from ${since}`;
+  return (
+    <section className="card leftovers" aria-label={count}>
+      <div>
+        <strong>{count}</strong>
+        <span className="muted small">{tasks.map((item) => item.task.title).join(', ')}</span>
+      </div>
+      <div className="halves">
+        <button type="button" className="quiet" onClick={() => commitWithUndo({ marks: items.flatMap((item) => letGo(item).marks!) }, `${tasks.length} let go`)}>Let go</button>
+        <button type="button" className="main" onClick={() => commitWithUndo(moveLeftovers(items, today), `${tasks.length} moved to today`)}>Move to today</button>
+      </div>
+    </section>
   );
 }
