@@ -1,0 +1,194 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--ground);
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--text);
+  font: 400 16px/1.4 var(--body-font);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1, h2, p, ul { margin: 0; }
+ul { padding: 0; list-style: none; }
+h1, h2 { font-family: var(--heading); font-weight: 600; line-height: 1.15; }
+h1 { font-size: 30px; }
+h2 { font-size: 20px; }
+
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+a { color: inherit; }
+
+:focus-visible {
+  outline: 2px solid var(--marigold);
+  outline-offset: 2px;
+}
+
+.muted { color: var(--muted); }
+.small { font-size: 14px; }
+
+.skip {
+  border: 0;
+  position: fixed;
+  z-index: 10;
+  top: calc(8px + env(safe-area-inset-top));
+  left: 8px;
+  padding: 12px 16px;
+  border-radius: var(--radius-input);
+  background: var(--marigold);
+  color: var(--ground);
+  font-weight: 700;
+  transform: translateY(-200%);
+}
+.skip:focus { transform: none; }
+
+/* Frame: tab bar on a phone, rail from 900px */
+.app {
+  --bar: calc(60px + max(8px, env(safe-area-inset-bottom)));
+  min-height: 100dvh;
+  padding-bottom: var(--bar);
+}
+
+main:focus { outline: none; }
+
+/* On an iPhone the page runs under the clock. Once it scrolls, this strip keeps text from colliding with it. */
+@supports (animation-timeline: scroll()) {
+  .app::before {
+    content: '';
+    position: fixed;
+    z-index: 4;
+    inset: 0 0 auto;
+    height: env(safe-area-inset-top);
+    background: var(--ground);
+    pointer-events: none;
+    animation: strip linear both;
+    animation-timeline: scroll();
+    animation-range: 20px 80px;
+  }
+  @keyframes strip { from { opacity: 0; } to { opacity: 1; } }
+}
+
+.nav {
+  position: fixed;
+  z-index: 5;
+  inset: auto 0 0;
+  background: var(--surface);
+  padding: 8px max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+}
+.nav ul { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.nav a {
+  min-height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 14px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.nav a[aria-current='page'] { color: var(--marigold); }
+.nav-name, .nav .rail-only { display: none; }
+
+.page { padding: calc(24px + env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 28px max(20px, env(safe-area-inset-left)); }
+.page p { margin-top: 6px; }
+
+/* Header with the mountain. At 390px wide it is exactly the drawn 390 x 262. */
+.hero {
+  position: relative;
+  overflow: hidden;
+  height: calc(min(67.18vw, 280px) + env(safe-area-inset-top));
+}
+.hero svg { position: absolute; right: 0; bottom: -1px; width: 100%; height: 100%; overflow: visible; }
+.hero-text {
+  position: relative;
+  padding: calc(24px + env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left));
+}
+.hero h1 { font-size: 34px; }
+.hero h1 .weekday { display: none; }
+.hero p { margin-top: 6px; font-weight: 500; }
+
+.sections { padding: 14px max(20px, env(safe-area-inset-right)) 28px max(20px, env(safe-area-inset-left)); display: flex; flex-direction: column; gap: 30px; }
+.column { display: flex; flex-direction: column; gap: 30px; }
+.section { display: flex; flex-direction: column; gap: 10px; }
+
+.summary { display: flex; align-items: center; gap: 20px; }
+.summary strong { display: block; font: 600 24px/1.15 var(--heading); margin-bottom: 4px; }
+.ring { position: relative; flex: none; width: 104px; height: 104px; }
+.ring .fill { transition: stroke-dashoffset var(--ring); }
+.ring b { position: absolute; inset: 0; display: grid; place-items: center; font: 600 24px/1 var(--heading); }
+
+.row {
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+}
+.row-text { flex: 1; min-width: 0; }
+.row-name { display: block; font-weight: 600; transition: opacity var(--tick); }
+.row-meta { display: block; color: var(--muted); font-size: 14px; }
+.row[aria-pressed='true'] .row-name { opacity: 0.65; }
+
+.box {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--area);
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  transition: background-color var(--tick);
+}
+.box svg { opacity: 0; transform: scale(0.6); transition: opacity var(--tick), transform var(--tick); }
+[aria-pressed='true'] > .box { background: var(--area); }
+[aria-pressed='true'] > .box svg { opacity: 1; transform: none; }
+
+.card { background: var(--surface); border-radius: var(--radius-card); padding: 16px; }
+.facts { display: grid; gap: 10px; margin: 0; }
+.facts div { display: flex; justify-content: space-between; gap: 12px; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; font-weight: 600; text-align: right; }
+
+@media (min-width: 900px) {
+  .app { display: grid; grid-template-columns: 208px minmax(0, 1fr); padding-bottom: 0; }
+
+  .nav { position: sticky; top: 0; height: 100dvh; padding: 24px 16px; overflow-y: auto; }
+  .nav-name { display: block; padding: 0 16px 20px; font: 600 22px/1.15 var(--heading); }
+  .nav ul { display: flex; flex-direction: column; gap: 4px; }
+  .nav .rail-only { display: block; }
+  .nav a { min-height: 48px; padding: 0 16px; flex-direction: row; justify-content: flex-start; font-size: 16px; }
+  .nav a svg { display: none; }
+  .nav a:hover { color: var(--text); }
+  .nav a[aria-current='page'] { background: var(--marigold); color: var(--ground); }
+
+  .page { padding: 32px; }
+  .hero { height: 280px; }
+  .hero svg { height: 128%; }
+  .hero-text { padding: 32px; }
+  .hero h1 .weekday { display: inline; }
+  .hero p { font-size: 18px; font-weight: 600; }
+  .sections { padding: 32px; display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 40px; align-items: start; }
+}
+
+@media (min-width: 1200px) {
+  .hero h1 { font-size: 44px; }
+}

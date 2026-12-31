@@ -1,0 +1,50 @@
+:root {
+  /* From the brief */
+  --ground: #1b1024;
+  --surface: #2b1b36;
+  --line: #35233f;
+  --track: #432f4f;
+  --text: #fff4ec;
+  --muted: #cdbfd6;
+  --marigold: #ffc24b;
+  --coral: #ff7a59;
+  --lilac: #b9a1ff;
+  --teal: #5fd0c0;
+
+  /* Areas */
+  --body: var(--coral);
+  --mind: var(--lilac);
+  --work: var(--marigold);
+  --life: var(--teal);
+
+  /* Used on the drawn screens but not in the brief's table */
+  --cream: #ffe3d1; /* snow, pinned note, the box inside Clear your head */
+  --on-cream-muted: #6b4a3a;
+  --placeholder: #b3a2bf;
+  --missed: #7c6689; /* a habit day that was missed, and lines on the goals map */
+  --year-under-half: #6b4a3a;
+  --year-half: #a87a40;
+  --dusk-top: #4a2150;
+  --dusk-bottom: var(--coral);
+  --ridge-far: #b84a5a;
+  --ridge-near: #6d2c52;
+  --ridge-shade: #54224a;
+
+  --heading: 'Lexend Variable', system-ui, sans-serif;
+  --body-font: 'Figtree Variable', system-ui, sans-serif;
+
+  --radius-button: 16px;
+  --radius-input: 14px;
+  --radius-card: 18px;
+
+  /* Ticking: must finish within 400 ms */
+  --tick: 180ms ease-out;
+  --ring: 360ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --tick: 0ms;
+    --ring: 0ms;
+  }
+}

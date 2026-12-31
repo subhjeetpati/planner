@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Everything that matters sits inside the middle 80%, so Android can crop it to any shape. -->
+  <defs>
+    <linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4a2150"/>
+      <stop offset=".8" stop-color="#ff7a59"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#dusk)"/>
+  <circle cx="352" cy="214" r="46" fill="#ffc24b"/>
+  <path d="M0 356 92 262 168 322 256 236 372 330 440 280 512 336V512H0Z" fill="#b84a5a"/>
+  <path d="M20 430 236 156 420 372 512 440V512H0V446Z" fill="#6d2c52"/>
+  <path d="M236 156 420 372 512 440V512H286L252 390 272 262Z" fill="#54224a"/>
+  <path d="M236 156 184 222 212 236 238 216 266 240 298 229Z" fill="#ffe3d1"/>
+  <path d="M0 440C120 392 220 436 320 410 400 390 450 400 512 380V512H0Z" fill="#1b1024"/>
+  <path d="M118 408C170 384 140 346 186 326 226 308 204 278 232 260" fill="none" stroke="#ffe3d1" stroke-width="9" stroke-dasharray="1 22" stroke-linecap="round"/>
+  <path d="M236 156V100L284 119 236 138" fill="#ff7a59" stroke="#ffe3d1" stroke-width="8" stroke-linejoin="round"/>
+  <circle cx="178" cy="331" r="22" fill="#ffc24b" stroke="#1b1024" stroke-width="9"/>
+</svg>
