@@ -116,7 +116,11 @@ function Days({ data, first, today }: { data: Data; first: DayKey; today: DayKey
     commitWithUndo(reschedule(currentData(), item, { date: to.date, start: to.start, length: to.length }, today), resizing ? `${task.title} now lasts ${formatLength(to.length)}${only}` : `${task.title} moved to ${where}${only}`);
   }
 
-  const itemOf = (element: HTMLElement) => shown.get(element.dataset.grab!);
+  // A disabled button still feels a press, so closed days are refused here as well.
+  const itemOf = (element: HTMLElement) => {
+    const item = shown.get(element.dataset.grab!);
+    return item && isEditable(item.day, today) ? item : undefined;
+  };
   useDragging(root, {
     lift: (source, from) => {
       const item = itemOf(source);
