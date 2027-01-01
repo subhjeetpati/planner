@@ -33,7 +33,7 @@ const SHAPES: { [T in TableName]: Record<string, (value: unknown) => boolean> } 
     title: isText, area: isArea, date: orNull(isDay), start: orNull(isNumber), length: isNumber,
     repeat: orNull(isWeekdays), until: orNull(isDay), goalStep: orNull(isText), createdOn: isDay,
   },
-  marks: { taskId: isText, status: (value) => ['open', 'done', 'moved', 'letgo', 'skipped'].includes(value as string) },
+  marks: { taskId: isText, status: (value) => ['open', 'done', 'moved', 'letgo', 'skipped'].includes(value as string), on: (value) => value === undefined || isDay(value) },
   habits: {
     name: isText, area: isArea, order: isNumber,
     periods: (value) => Array.isArray(value) && value.every((p) => isObject(p) && isDay(p.start) && orNull(isDay)(p.end) && isWeekdays(p.days)),

@@ -1,48 +1,34 @@
 import { useState, type FormEvent } from 'react';
-import { addDays, formatLength, formatRepeat, relativeDay, weekday, type DayKey } from '../lib/dates';
+import { addDays, relativeDay, type DayKey } from '../lib/dates';
 import { commitWithUndo, currentData } from '../lib/store';
-import { canDelete, deleteTask, editTask, letGo, moveTask, EDITABLE_DAYS, type Planned, type Scope, type TaskFields } from '../lib/tasks';
+import { canDelete, canLeaveDay, deleteTask, editTask, letGo, moveTask, type Planned, type Scope, type TaskFields } from '../lib/tasks';
 import { CloseIcon } from './icons';
-import { AreaPicker, WeekdayPicker } from './pickers';
+import { TaskInputs } from './TaskInputs';
 import { useSheet } from './useSheet';
-
-const LENGTHS = [15, 30, 45, 60, 90, 120, 180, 240, 480];
-
-const toClock = (minutes: number | null) =>
-  minutes === null ? '' : `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
-function fromClock(value: string): number | null {
-  const [hour, minute] = value.split(':').map(Number);
-  return hour === undefined || minute === undefined || Number.isNaN(hour + minute) ? null : hour * 60 + minute;
-}
 
 export function TaskEditor({ item, today, onClose }: { item: Planned; today: DayKey; onClose: () => void }) {
   const { task, day, status } = item;
+  const listed = task.date === null;
   const past = day < today;
   const { sheet, close } = useSheet(onClose);
   const [fields, setFields] = useState<TaskFields>({
-    title: task.title, area: task.area, date: day, start: task.start, length: task.length, repeat: task.repeat,
+    title: task.title, area: task.area, date: listed ? null : day, start: task.start, length: task.length, repeat: task.repeat,
   });
   const [scope, setScope] = useState<Scope>('one');
-  const change = (changes: Partial<TaskFields>) => setFields((f) => ({ ...f, ...changes }));
 
   const wasRepeating = !!task.repeat;
   const wholeSeries = wasRepeating && scope === 'later';
   const showRepeat = !past && (!wasRepeating || wholeSeries);
-  // A day that is over keeps its done items, and "this and later" follows the weekdays instead.
-  const showDate = !wholeSeries && !(past && status === 'done');
+  const unfinished = status === 'open' || status === 'letgo';
 
   const save = (event: FormEvent) => {
     event.preventDefault();
     const title = fields.title.trim();
     if (!title) return;
-    const next: TaskFields = {
-      ...fields,
-      title,
-      date: fields.date ?? day,
-      repeat: showRepeat && fields.repeat?.length ? fields.repeat : null,
-    };
-    const away = !wholeSeries && next.date !== day;
-    commitWithUndo(editTask(currentData(), item, next, scope, today), away ? `${title} moved to ${relativeDay(next.date!, today)}` : `${title} saved`);
+    const next: TaskFields = { ...fields, title, repeat: showRepeat && fields.repeat?.length ? fields.repeat : null };
+    const away = !wholeSeries && next.date !== (listed ? null : day);
+    const where = next.date ? relativeDay(next.date, today) : 'your to-do list';
+    commitWithUndo(editTask(currentData(), item, next, scope, today), away ? `${title} moved to ${where}` : `${title} saved`);
     close();
   };
   const move = (to: DayKey) => {
@@ -62,60 +48,18 @@ export function TaskEditor({ item, today, onClose }: { item: Planned; today: Day
           <button type="button" className="icon-button" aria-label="Close without saving" onClick={close}><CloseIcon /></button>
         </header>
 
-        <label className="field">
-          <span>Name</span>
-          <input value={fields.title} onChange={(e) => change({ title: e.target.value })} required maxLength={200} autoComplete="off" />
-        </label>
-
-        {wasRepeating && !past && (
-          <div className="choices halves" role="group" aria-label="Which days to change">
-            <button type="button" aria-pressed={scope === 'one'} onClick={() => setScope('one')}>This day only</button>
-            <button type="button" aria-pressed={scope === 'later'} onClick={() => setScope('later')}>This and later days</button>
-          </div>
-        )}
-
-        <div className="field">
-          <span aria-hidden="true">Area</span>
-          <AreaPicker value={fields.area} onChange={(area) => change({ area })} />
-        </div>
-
-        <div className="pair">
-          {showDate && (
-            <label className="field">
-              <span>Day</span>
-              <input type="date" value={fields.date ?? ''} min={addDays(today, -EDITABLE_DAYS)} required onChange={(e) => change({ date: e.target.value || null })} />
-            </label>
+        {/* A day that is over keeps its done items, and "this and later" follows the weekdays instead. */}
+        <TaskInputs fields={fields} onChange={setFields} today={today} showDate={!wholeSeries && canLeaveDay(item, today)} dateOptional={listed || (unfinished && !wholeSeries)} showRepeat={showRepeat}>
+          {wasRepeating && !past && (
+            <div className="choices halves" role="group" aria-label="Which days to change">
+              <button type="button" aria-pressed={scope === 'one'} onClick={() => setScope('one')}>This day only</button>
+              <button type="button" aria-pressed={scope === 'later'} onClick={() => setScope('later')}>This and later days</button>
+            </div>
           )}
-          <label className="field">
-            <span>Time</span>
-            <input type="time" value={toClock(fields.start)} onChange={(e) => change({ start: fromClock(e.target.value) })} />
-          </label>
-        </div>
-        {fields.start !== null && (
-          <div className="pair">
-            <label className="field">
-              <span>Length</span>
-              <select value={fields.length} onChange={(e) => change({ length: Number(e.target.value) })}>
-                {[...new Set([...LENGTHS, fields.length])].sort((a, b) => a - b).map((minutes) => <option key={minutes} value={minutes}>{formatLength(minutes)}</option>)}
-              </select>
-            </label>
-            <button type="button" className="quiet level" onClick={() => change({ start: null })}>No time</button>
-          </div>
-        )}
+        </TaskInputs>
 
-        {showRepeat && (
-          <div className="field">
-            <span>{fields.repeat?.length ? `Repeats: ${formatRepeat(fields.repeat).toLowerCase().replace(/\b(mon|tue|wed|thu|fri|sat|sun)/g, (d) => d[0]!.toUpperCase() + d.slice(1))}` : 'Repeats: no'}</span>
-            <WeekdayPicker label="Repeats on" area={fields.area} value={fields.repeat ?? []} onChange={(repeat) => {
-              // Starting to repeat on a Thursday normally means Thursdays as well.
-              const first = !fields.repeat?.length && fields.date && !repeat.includes(weekday(fields.date));
-              change({ repeat: first ? [...repeat, weekday(fields.date!)].sort((a, b) => a - b) : repeat });
-            }} />
-          </div>
-        )}
-
-        {(status === 'open' || status === 'letgo') && !wholeSeries && day <= today && (
-          <button type="button" className="quiet" onClick={() => move(past ? today : addDays(today, 1))}>{past ? 'Move to today' : 'Move to tomorrow'}</button>
+        {unfinished && !wholeSeries && day <= today && (
+          <button type="button" className="quiet" onClick={() => move(past || listed ? today : addDays(today, 1))}>{past || listed ? 'Move to today' : 'Move to tomorrow'}</button>
         )}
         <div className="halves">
           {canDelete(item, today) ? (

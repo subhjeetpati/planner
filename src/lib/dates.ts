@@ -60,6 +60,12 @@ export const daysBetween = (from: DayKey, to: DayKey) => dayNumber(to) - dayNumb
 /** 0 is Monday, 6 is Sunday. 1 January 1970 was a Thursday. */
 export const weekday = (key: DayKey) => (((dayNumber(key) + 3) % 7) + 7) % 7;
 
+/** Monday to Sunday of the week `key` falls in. */
+export const weekOf = (key: DayKey): DayKey[] => [0, 1, 2, 3, 4, 5, 6].map((n) => addDays(key, n - weekday(key)));
+
+/** Weeks start on Monday, and week 1 is the one with the year's first Thursday. */
+export const weekNumber = (key: DayKey) => Math.ceil(dayOfYear(weekOf(key)[3]!) / 7);
+
 export const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const;
 
 /** Every day of the month that `key` falls in. */

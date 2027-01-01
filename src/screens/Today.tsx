@@ -7,8 +7,10 @@ import { commit, commitWithUndo, useData } from '../lib/store';
 import { dayScore, distinct, isEditable, leftovers, letGo, moveLeftovers, nextUp, percent, plannedOn, tick, type Planned } from '../lib/tasks';
 import type { Data } from '../lib/types';
 import { useNow } from '../lib/useNow';
+import { useWide } from '../lib/useWide';
 import { AddTask } from '../ui/AddTask';
 import { CheckIn } from '../ui/CheckIn';
+import { ClearYourHead } from '../ui/ClearYourHead';
 import { HabitRow } from '../ui/HabitRow';
 import { BackIcon, ForwardIcon, SettingsIcon } from '../ui/icons';
 import { Mountain } from '../ui/Mountain';
@@ -17,6 +19,7 @@ import { Ring } from '../ui/Ring';
 import { Streaks } from '../ui/Streaks';
 import { TaskEditor } from '../ui/TaskEditor';
 import { TaskRow } from '../ui/TaskRow';
+import { TodoList } from '../ui/TodoList';
 import { Trackers } from '../ui/Trackers';
 
 export function Today() {
@@ -32,6 +35,7 @@ export function Today() {
 const pathTo = (day: DayKey, today: DayKey) => (day === today ? '/' : `/day/${day}`);
 
 function Day({ data, day, today, now }: { data: Data; day: DayKey; today: DayKey; now: Date }) {
+  const wide = useWide();
   const [editing, setEditing] = useState<Planned | null>(null);
   const plan = plannedOn(data, day);
   const habits = dueHabits(data, day);
@@ -41,6 +45,76 @@ function Day({ data, day, today, now }: { data: Data; day: DayKey; today: DayKey
   const name = userName(data);
   const areas = areaNames(data);
   const named = ['Today', 'Yesterday', 'Tomorrow'].includes(near);
+
+  const first = (
+    <>
+      <div className="top">
+        <nav className="days" aria-label="Day">
+          <Link className="icon-button" to={pathTo(addDays(day, -1), today)} aria-label={`Day before, ${relativeDay(addDays(day, -1), today)}`}><BackIcon /></Link>
+          <span>{named ? `${near}, ${formatWeekday(day)}` : formatWeekday(day)}</span>
+          {day !== today && <Link className="text-button" to="/">Go to today</Link>}
+          <Link className="icon-button" to={pathTo(addDays(day, 1), today)} aria-label={`Day after, ${relativeDay(addDays(day, 1), today)}`}><ForwardIcon /></Link>
+        </nav>
+        <div className="summary">
+          <Ring percent={score && percent(score)} />
+          <div role="status">
+            <strong>{score ? `${score.done} of ${score.total} done` : 'Nothing planned'}</strong>
+            {day >= today && <span className="muted">{whatsNext(plan, score, day === today ? minutesOf(now) : 0)}</span>}
+            <span className="muted small">Day {dayOfYear(day)} of {daysInYear(yearOf(day))}</span>
+          </div>
+        </div>
+      </div>
+      {day === today && <Leftovers items={leftovers(data, today)} today={today} />}
+      {locked && <p className="card muted">This day is closed. You can change today and the seven days before it.</p>}
+      <section className="section">
+        <h2>{day === today ? "Today's plan" : 'Plan'}</h2>
+        {plan.length ? (
+          <ul>
+            {plan.map((item) => (
+              <TaskRow key={item.task.id} item={item} areaName={areas[item.task.area]} locked={locked} onTick={() => commit(tick(item))} onOpen={() => setEditing(item)} />
+            ))}
+          </ul>
+        ) : (
+          <p className="muted">{locked ? 'Nothing was planned.' : 'Nothing planned yet. Type something below, with a day or time if you like.'}</p>
+        )}
+        {!locked && <AddTask key={day} day={day} />}
+      </section>
+    </>
+  );
+  const habitList = (
+    <section className="section">
+      <div className="section-head">
+        <h2>Habits</h2>
+        {activeHabits(data).length > 0 && <Link className="text-button" to="/habits">Edit</Link>}
+      </div>
+      {habits.length > 0 ? (
+        <ul>
+          {habits.map((habit) => (
+            <HabitRow key={habit.id} data={data} habit={habit} day={day} today={today} locked={locked || day > today} onTick={() => commit({ ticks: [setTick(habit, day, !isTicked(data, habit, day))] })} />
+          ))}
+        </ul>
+      ) : activeHabits(data).length > 0 ? (
+        <p className="muted">No habits {day < today ? 'were' : 'are'} due on this day.</p>
+      ) : (
+        <>
+          <p className="muted">No habits yet. Start with one you want to do most days.</p>
+          <Link className="quiet" to="/habits">Add a habit</Link>
+        </>
+      )}
+      {day > today && habits.length > 0 && <p className="muted small">You can tick these when the day comes.</p>}
+    </section>
+  );
+  // Nothing to write down about a day to come, and the list and loose thoughts belong to today.
+  const clear = day === today && <ClearYourHead />;
+  const todo = day === today && <TodoList data={data} today={today} areas={areas} onOpen={setEditing} />;
+  const checkIn = day <= today && <CheckIn data={data} day={day} locked={locked} />;
+  const trackers = day <= today && <Trackers data={data} day={day} locked={locked} />;
+  const rest = day <= today && (
+    <>
+      <Streaks data={data} day={day} today={today} locked={locked} />
+      <OneLine data={data} day={day} today={today} locked={locked} />
+    </>
+  );
 
   return (
     <>
@@ -58,80 +132,15 @@ function Day({ data, day, today, now }: { data: Data; day: DayKey; today: DayKey
         </div>
       </header>
 
-      <div className="sections">
-        <div className="column">
-          <div className="top">
-            <nav className="days" aria-label="Day">
-              <Link className="icon-button" to={pathTo(addDays(day, -1), today)} aria-label={`Day before, ${relativeDay(addDays(day, -1), today)}`}><BackIcon /></Link>
-              <span>{named ? `${near}, ${formatWeekday(day)}` : formatWeekday(day)}</span>
-              {day !== today && <Link className="text-button" to="/">Go to today</Link>}
-              <Link className="icon-button" to={pathTo(addDays(day, 1), today)} aria-label={`Day after, ${relativeDay(addDays(day, 1), today)}`}><ForwardIcon /></Link>
-            </nav>
-            <div className="summary">
-              <Ring percent={score && percent(score)} />
-              <div role="status">
-                <strong>{score ? `${score.done} of ${score.total} done` : 'Nothing planned'}</strong>
-                {day >= today && <span className="muted">{whatsNext(plan, score, day === today ? minutesOf(now) : 0)}</span>}
-                <span className="muted small">Day {dayOfYear(day)} of {daysInYear(yearOf(day))}</span>
-              </div>
-            </div>
-          </div>
-
-          {day === today && <Leftovers items={leftovers(data, today)} today={today} />}
-          {locked && <p className="card muted">This day is closed. You can change today and the seven days before it.</p>}
-
-          <section className="section">
-            <h2>{day === today ? "Today's plan" : 'Plan'}</h2>
-            {plan.length ? (
-              <ul>
-                {plan.map((item) => (
-                  <TaskRow key={item.task.id} item={item} areaName={areas[item.task.area]} locked={locked} onTick={() => commit(tick(item))} onOpen={() => setEditing(item)} />
-                ))}
-              </ul>
-            ) : (
-              <p className="muted">{locked ? 'Nothing was planned.' : 'Nothing planned yet. Type something below, with a day or time if you like.'}</p>
-            )}
-            {!locked && <AddTask key={day} day={day} />}
-          </section>
+      {wide ? (
+        <div className="sections">
+          <div className="column">{first}{clear}</div>
+          <div className="column">{habitList}{trackers}{checkIn}</div>
+          {day <= today && <div className="column">{todo}{rest}</div>}
         </div>
-
-        <div className="column">
-          <section className="section">
-            <div className="section-head">
-              <h2>Habits</h2>
-              {activeHabits(data).length > 0 && <Link className="text-button" to="/habits">Edit</Link>}
-            </div>
-            {habits.length > 0 ? (
-              <ul>
-                {habits.map((habit) => (
-                  <HabitRow key={habit.id} data={data} habit={habit} day={day} today={today} locked={locked || day > today} onTick={() => commit({ ticks: [setTick(habit, day, !isTicked(data, habit, day))] })} />
-                ))}
-              </ul>
-            ) : activeHabits(data).length > 0 ? (
-              <p className="muted">No habits {day < today ? 'were' : 'are'} due on this day.</p>
-            ) : (
-              <>
-                <p className="muted">No habits yet. Start with one you want to do most days.</p>
-                <Link className="quiet" to="/habits">Add a habit</Link>
-              </>
-            )}
-            {day > today && habits.length > 0 && <p className="muted small">You can tick these when the day comes.</p>}
-          </section>
-          {day <= today && (
-            <>
-              <CheckIn data={data} day={day} locked={locked} />
-              <Trackers data={data} day={day} locked={locked} />
-            </>
-          )}
-        </div>
-
-        {day <= today && (
-          <div className="column">
-            <Streaks data={data} day={day} today={today} locked={locked} />
-            <OneLine data={data} day={day} today={today} locked={locked} />
-          </div>
-        )}
-      </div>
+      ) : (
+        <div className="sections">{first}{habitList}{clear}{todo}{checkIn}{trackers}{rest}</div>
+      )}
 
       {editing && <TaskEditor item={editing} today={today} onClose={() => setEditing(null)} />}
     </>

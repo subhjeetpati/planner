@@ -1,44 +1,48 @@
 import { useEffect, useRef } from 'react';
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { APP_NAME } from './config';
+import { Clear } from './screens/Clear';
 import { Goals } from './screens/Goals';
 import { Habits } from './screens/Habits';
 import { Later } from './screens/Later';
 import { Settings } from './screens/Settings';
 import { Setup } from './screens/Setup';
 import { Today } from './screens/Today';
+import { Week } from './screens/Week';
 import { Nav } from './ui/Nav';
 import { ToastBar } from './ui/ToastBar';
 
 const TITLES: Record<string, string> = {
-  '/': 'Today', '/week': 'Week', '/goals': 'Goals', '/habits': 'Habits', '/notes': 'Notes', '/year': 'Year', '/settings': 'Settings', '/setup': 'Setup',
+  '/': 'Today', '/week': 'Week', '/goals': 'Goals', '/habits': 'Habits', '/notes': 'Notes', '/year': 'Year', '/settings': 'Settings', '/setup': 'Setup', '/clear': 'Clear your head',
 };
 
 function Frame() {
-  const { pathname } = useLocation();
+  const { pathname, state } = useLocation();
   const [, section, part] = pathname.split('/');
-  const settingUp = section === 'setup';
+  // First-time setup and sorting are one thing at a time, so the tabs step aside.
+  const focused = section === 'setup' || section === 'clear';
   const main = useRef<HTMLElement>(null);
 
   useEffect(() => {
     document.title = `${TITLES[pathname] ?? TITLES[`/${section}`] ?? 'Today'} · ${APP_NAME}`;
     // An address like /settings/streaks goes to that part of the page instead.
-    if (!(section === 'settings' && part)) window.scrollTo(0, 0);
-  }, [pathname, section, part]);
+    if (!(section === 'settings' && part) && !state?.to) window.scrollTo(0, 0);
+  }, [pathname, section, part, state]);
 
   return (
-    <div className={settingUp ? 'app setting-up' : 'app'}>
+    <div className={focused ? 'app focused' : 'app'}>
       <button type="button" className="skip" onClick={() => main.current?.focus()}>Skip to page</button>
-      {!settingUp && <Nav />}
+      {!focused && <Nav />}
       <main ref={main} tabIndex={-1}>
         <Routes>
           <Route path="/" element={<Today />} />
           <Route path="/day/:day" element={<Today />} />
-          <Route path="/week" element={<Later title="Week" stage={4} />} />
+          <Route path="/week/:day?" element={<Week />} />
           <Route path="/goals" element={<Goals />} />
           <Route path="/habits" element={<Habits />} />
           <Route path="/notes" element={<Later title="Notes" stage={6} />} />
           <Route path="/year" element={<Later title="Year" stage={6} />} />
+          <Route path="/clear" element={<Clear />} />
           <Route path="/settings/:part?" element={<Settings />} />
           <Route path="/setup/:step?" element={<Setup />} />
           <Route path="*" element={<Navigate to="/" replace />} />

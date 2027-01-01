@@ -21,7 +21,7 @@ const TABS = [
 export function Nav() {
   const { pathname } = useLocation();
   // Another day is still the Today screen.
-  const current = pathname.startsWith('/day/') ? '/' : pathname;
+  const current = pathname.startsWith('/day/') ? '/' : `/${pathname.split('/')[1]}`;
   return (
     <nav className="nav" aria-label="Main">
       <span className="nav-name">{APP_NAME}</span>

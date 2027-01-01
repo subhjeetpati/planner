@@ -39,6 +39,8 @@ export type MarkStatus = 'open' | 'done' | 'moved' | 'letgo' | 'skipped';
 export interface Mark extends Row {
   taskId: string;
   status: MarkStatus;
+  /** The day it was ticked, for a task on the to-do list, which has no day of its own. */
+  on?: DayKey;
 }
 
 /** The habit is due on `days` from `start` until the day before `end`. */

@@ -21,6 +21,9 @@ const mark = (task: Pick<Task, 'id' | 'repeat'>, day: DayKey, status: MarkStatus
   id: markId(task, day), taskId: task.id, status,
 });
 
+/** In the order they were added. */
+const byAdded = (a: Task, b: Task) => a.createdOn.localeCompare(b.createdOn) || a.id.localeCompare(b.id);
+
 const isOn = (task: Task, day: DayKey) =>
   task.repeat
     ? task.date !== null && task.date <= day && (!task.until || day < task.until) && task.repeat.includes(weekday(day))
@@ -37,8 +40,18 @@ export function plannedOn(data: Data, day: DayKey): Planned[] {
     .filter((task) => isOn(task, day))
     .map((task) => ({ task, day, status: statusOf(data, task, day) }))
     .filter((item) => item.status !== 'skipped')
-    .sort((a, b) => (a.task.start ?? 1440) - (b.task.start ?? 1440));
+    .sort((a, b) => (a.task.start ?? 1440) - (b.task.start ?? 1440) || byAdded(a.task, b.task));
 }
+
+/**
+ * The to-do list: tasks with no day, seen from today. One that is ticked stays until midnight,
+ * so that it can be unticked.
+ */
+export const todoList = (data: Data, today: DayKey): Planned[] =>
+  live(data.tasks)
+    .filter((task) => task.date === null && (statusOf(data, task, today) !== 'done' || data.marks.get(task.id)?.on === today))
+    .sort(byAdded)
+    .map((task) => ({ task, day: today, status: statusOf(data, task, today) }));
 
 /** Done items out of all items: tasks dated that day and habits due that day. Null when nothing was due. */
 export function dayScore(data: Data, day: DayKey): { done: number; total: number } | null {
@@ -70,7 +83,7 @@ export const addTask = (fields: TaskFields, today: DayKey): Rows => ({
 });
 
 export const tick = ({ task, day, status }: Planned): Rows => ({
-  marks: [mark(task, day, status === 'done' ? 'open' : 'done')],
+  marks: [{ ...mark(task, day, status === 'done' ? 'open' : 'done'), ...(task.date === null && { on: day }) }],
 });
 
 /** A new single task made from one day of another. */
@@ -81,8 +94,8 @@ const copyOf = (task: Task, fields: Partial<Task>, today: DayKey): Draft<Task> =
 /** `one` changes this day only. `later` changes a repeating task from this day on. */
 export type Scope = 'one' | 'later';
 
-/** Puts an unfinished task on another day. Once its day is over it stays there too, as not done. */
-export function moveTask({ task, day }: Planned, to: DayKey, today: DayKey): Rows {
+/** Puts an unfinished task on another day, or on the list. Once its day is over it stays there too, as not done. */
+export function moveTask({ task, day }: Planned, to: DayKey | null, today: DayKey): Rows {
   if (day >= today && !task.repeat) return { tasks: [{ ...task, date: to }] };
   return {
     tasks: [copyOf(task, { date: to }, today)],
@@ -92,6 +105,9 @@ export function moveTask({ task, day }: Planned, to: DayKey, today: DayKey): Row
 
 /** Stops asking about it. It still counts as not done on its day. */
 export const letGo = ({ task, day }: Planned): Rows => ({ marks: [mark(task, day, 'letgo')] });
+
+/** Once a day is over, what was done or already moved on stays there. */
+export const canLeaveDay = ({ day, status }: Planned, today: DayKey) => status === 'open' || status === 'letgo' || (status === 'done' && day >= today);
 
 /** A planned day keeps what was on it, unless the task was only written in afterwards. */
 export const canDelete = ({ task, day }: Planned, today: DayKey) => day >= today || (!task.repeat && task.createdOn > day);
@@ -112,7 +128,7 @@ export function editTask(data: Data, item: Planned, fields: TaskFields, scope: S
 
   if (!task.repeat) {
     if (past && fields.date !== day && status !== 'done') {
-      const moved = moveTask(item, fields.date ?? today, today);
+      const moved = moveTask(item, fields.date, today);
       return { ...moved, tasks: moved.tasks!.map((copy) => ({ ...copy, ...fields, repeat: null })) };
     }
     const next = { ...task, ...fields };
@@ -140,6 +156,10 @@ export function editTask(data: Data, item: Planned, fields: TaskFields, scope: S
     : [mark(rest, day, status)];
   return { tasks: [{ ...task, until: day }, rest], marks: later };
 }
+
+/** A drop in the week: a new day, time or length. One day of a repeating task moves by itself. */
+export const reschedule = (data: Data, item: Planned, to: Pick<TaskFields, 'date' | 'start' | 'length'>, today: DayKey): Rows =>
+  editTask(data, item, { title: item.task.title, area: item.task.area, repeat: null, ...to }, 'one', today);
 
 /** Unfinished tasks from the days that can still be changed, newest first, one per repeating task. */
 export function leftovers(data: Data, today: DayKey): Planned[] {

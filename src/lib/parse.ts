@@ -1,4 +1,4 @@
-import { addDays, dayKey, formatRepeat, formatTime, isDay, minutesOf, relativeDay, weekday, yearOf, type DayKey } from './dates';
+import { addDays, dayKey, daysBetween, formatRepeat, formatTime, isDay, minutesOf, relativeDay, weekday, yearOf, type DayKey } from './dates';
 import { DEFAULT_LENGTH } from './tasks';
 import type { Area } from './types';
 
@@ -197,13 +197,17 @@ export function parseLine(line: string, now: Date): Parsed {
   return { title: capital(tidy), area: guessArea(tidy), date: day, dayTyped, start, length, repeat };
 }
 
+/** Clear your head: one thought per line, with any bullet in front left out. */
+export const readThoughts = (text: string, now: Date): Parsed[] =>
+  text.split('\n').map((line) => line.replace(/^\s*[-*•–]\s+/, '').trim()).filter(Boolean).map((line) => parseLine(line, now));
+
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
-/** "Tomorrow, 3:00 pm" or "Every Monday, 7:00 pm, from Mon 22 March" */
+/** "Tomorrow, 3:00 pm" or "Every Monday, 7:00 pm", and when it starts if that isn't the next one to come. */
 export function describe({ date, start, repeat }: Pick<Parsed, 'date' | 'start' | 'repeat'>, today: DayKey): string {
   if (!date) return 'No date';
   const time = start === null ? [] : [formatTime(start)];
   if (!repeat) return [relativeDay(date, today), ...time].join(', ');
-  const from = date === today ? [] : [`from ${relativeDay(date, today).replace(/^T/, 't')}`];
+  const from = daysBetween(today, date) < 7 ? [] : [`from ${relativeDay(date, today)}`];
   return [formatRepeat(repeat), ...time, ...from].join(', ');
 }

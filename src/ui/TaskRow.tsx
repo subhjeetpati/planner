@@ -22,7 +22,7 @@ export function TaskRow({ item, areaName, locked, onTick, onOpen }: { item: Plan
       <button type="button" className="open" disabled={locked} onClick={onOpen}>
         <span className="row-name">{task.title}</span>
         <span className="row-meta">
-          {details(item)}
+          {task.date !== null && details(item)}
           <span className="sr-only">, {areaName}. Change</span>
         </span>
       </button>

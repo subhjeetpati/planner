@@ -12,7 +12,7 @@ const once = (title: string, date: string | null, start: number | null = null) =
 group('every line in the Clear your head table', () => {
   it.each([
     ['call plumber friday 11am', once('Call plumber', '2027-03-19', at(11)), 'Tomorrow, 11:00 am'],
-    ['gym every monday 7pm', { title: 'Gym', date: '2027-03-22', start: at(19), repeat: [0] }, 'Every Monday, 7:00 pm, from Mon 22 March'],
+    ['gym every monday 7pm', { title: 'Gym', date: '2027-03-22', start: at(19), repeat: [0] }, 'Every Monday, 7:00 pm'],
     ['rent 1 april', once('Rent', '2027-04-01'), 'Thu 1 April'],
     ['call mom at 6', once('Call mom', '2027-03-18', at(18)), 'Today, 6:00 pm'],
     ['buy flowers', once('Buy flowers', null), 'No date'],

@@ -2,7 +2,13 @@ import { TABLES, type Data, type Draft, type Row, type Rows, type TableName, typ
 
 export const emptyData = () => Object.fromEntries(TABLES.map((name) => [name, new Map()])) as unknown as Data;
 
-export const newId = () => crypto.randomUUID();
+let lastMade = 0;
+
+/** Ids sort in the order things were made, so a list reads the same after the app is reopened. */
+export function newId(): string {
+  lastMade = Math.max(lastMade + 1, Date.now());
+  return `${lastMade.toString(36)}-${crypto.randomUUID().slice(0, 13)}`;
+}
 
 export type Written = { [T in TableName]?: Tables[T][] };
 
