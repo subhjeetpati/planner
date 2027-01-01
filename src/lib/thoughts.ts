@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 /** What is typed in Clear your head but not sorted yet. Kept on this device, so closing the app can't lose it. */
-const KEY = 'planner:thoughts';
+const KEY = 'planner-1:thoughts';
 
 function kept(): string {
   try {

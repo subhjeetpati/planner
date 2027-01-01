@@ -2,8 +2,8 @@ import { isDay } from './dates';
 import { live } from './data';
 import { AREAS, TABLES, TRACKERS, type Data, type Draft, type Row, type Rows, type TableName } from './types';
 
-/** 2 added trackers, check-ins, the one line, streaks, goals and settings. Version 1 files still open. */
-const VERSION = 2;
+/** 2 added trackers, check-ins, the one line, streaks, goals and settings. 3 added steps and notes. Older files still open. */
+const VERSION = 3;
 
 /** Everything in one JSON file. */
 export interface Backup {
@@ -43,8 +43,14 @@ const SHAPES: { [T in TableName]: Record<string, (value: unknown) => boolean> } 
   streaks: { name: isText, order: isNumber, start: isDay },
   slips: { streakId: isText, day: isDay },
   goals: { title: isText, area: isArea, order: isNumber, doneOn: orNull(isDay) },
+  steps: { goalId: isText, title: isText, order: isNumber, doneOn: orNull(isDay) },
+  notes: { title: isText, text: isText, pinned: (value) => typeof value === 'boolean', editedAt: isNumber },
   settings: { value: (value) => isNumber(value) || isText(value) || typeof value === 'boolean' },
 };
+
+/** Whether a row from a file or from the account is one this version understands. */
+export const isRow = (name: TableName, row: unknown): boolean =>
+  isObject(row) && isText(row.id) && Object.entries(SHAPES[name]).every(([field, check]) => check(row[field]));
 
 /** Reads a backup file. Throws a message fit to show when it isn't one. */
 export function readBackup(text: string): Backup {
@@ -57,17 +63,14 @@ export function readBackup(text: string): Backup {
   if (!isObject(file) || file.app !== 'planner' || !isObject(file.tables)) {
     throw new Error("That isn't a backup from this app.");
   }
-  if (file.version !== 1 && file.version !== VERSION) throw new Error('That backup is from a newer version of the app. Update the app, then try again.');
+  if (!Number.isInteger(file.version) || Number(file.version) < 1 || Number(file.version) > VERSION) throw new Error('That backup is from a newer version of the app. Update the app, then try again.');
   const tables: Backup['tables'] = {};
   for (const name of TABLES) {
     const rows = file.tables[name] ?? [];
-    const good = Array.isArray(rows) && rows.every(
-      (row) => isObject(row) && isText(row.id) && Object.entries(SHAPES[name]).every(([field, check]) => check(row[field])),
-    );
-    if (!good) throw new Error(`That backup is damaged: its ${name} can't be read. Nothing was changed.`);
+    if (!Array.isArray(rows) || !rows.every((row) => isRow(name, row))) throw new Error(`That backup is damaged: its ${name} can't be read. Nothing was changed.`);
     tables[name] = rows as Row[];
   }
-  return { app: 'planner', version: file.version, savedAt: isText(file.savedAt) ? String(file.savedAt) : '', tables };
+  return { app: 'planner', version: Number(file.version), savedAt: isText(file.savedAt) ? String(file.savedAt) : '', tables };
 }
 
 /** The rows that make the data match the backup: everything in it comes back, everything else goes. */

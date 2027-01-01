@@ -34,14 +34,14 @@ export function applyRows(data: Data, rows: Rows, now: number): { data: Data; wr
   return { data: next as unknown as Data, written: written as Written, undo: undo as Rows };
 }
 
-/** Takes in rows saved elsewhere. The latest edit to each row wins. */
+/** Takes in rows saved elsewhere. The latest edit to each row wins, and the one from elsewhere when both were saved in the same millisecond. */
 export function mergeRows(data: Data, rows: Written): Data {
   const next: Record<string, ReadonlyMap<string, Row>> = { ...data };
   for (const name of TABLES) {
     const incoming: readonly Row[] = rows[name] ?? [];
     if (!incoming.length) continue;
     const table = new Map<string, Row>(data[name]);
-    for (const row of incoming) if (row.updatedAt > (table.get(row.id)?.updatedAt ?? -1)) table.set(row.id, row);
+    for (const row of incoming) if (row.updatedAt >= (table.get(row.id)?.updatedAt ?? 0)) table.set(row.id, row);
     next[name] = table;
   }
   return next as unknown as Data;

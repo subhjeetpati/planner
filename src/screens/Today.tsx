@@ -11,6 +11,7 @@ import { useWide } from '../lib/useWide';
 import { AddTask } from '../ui/AddTask';
 import { CheckIn } from '../ui/CheckIn';
 import { ClearYourHead } from '../ui/ClearYourHead';
+import { GoalsToday } from '../ui/GoalsToday';
 import { HabitRow } from '../ui/HabitRow';
 import { BackIcon, ForwardIcon, SettingsIcon } from '../ui/icons';
 import { Mountain } from '../ui/Mountain';
@@ -71,7 +72,7 @@ function Day({ data, day, today, now }: { data: Data; day: DayKey; today: DayKey
         {plan.length ? (
           <ul>
             {plan.map((item) => (
-              <TaskRow key={item.task.id} item={item} areaName={areas[item.task.area]} locked={locked} onTick={() => commit(tick(item))} onOpen={() => setEditing(item)} />
+              <TaskRow key={item.task.id} item={item} areaName={areas[item.task.area]} locked={locked} onTick={() => commit(tick(data, item, today))} onOpen={() => setEditing(item)} />
             ))}
           </ul>
         ) : (
@@ -107,6 +108,7 @@ function Day({ data, day, today, now }: { data: Data; day: DayKey; today: DayKey
   // Nothing to write down about a day to come, and the list and loose thoughts belong to today.
   const clear = day === today && <ClearYourHead />;
   const todo = day === today && <TodoList data={data} today={today} areas={areas} onOpen={setEditing} />;
+  const goals = day === today && <GoalsToday data={data} today={today} wide={wide} />;
   const checkIn = day <= today && <CheckIn data={data} day={day} locked={locked} />;
   const trackers = day <= today && <Trackers data={data} day={day} locked={locked} />;
   const rest = day <= today && (
@@ -136,10 +138,10 @@ function Day({ data, day, today, now }: { data: Data; day: DayKey; today: DayKey
         <div className="sections">
           <div className="column">{first}{clear}</div>
           <div className="column">{habitList}{trackers}{checkIn}</div>
-          {day <= today && <div className="column">{todo}{rest}</div>}
+          {day <= today && <div className="column">{goals}{todo}{rest}</div>}
         </div>
       ) : (
-        <div className="sections">{first}{habitList}{clear}{todo}{checkIn}{trackers}{rest}</div>
+        <div className="sections">{first}{habitList}{clear}{todo}{checkIn}{trackers}{rest}{goals}</div>
       )}
 
       {editing && <TaskEditor item={editing} today={today} onClose={() => setEditing(null)} />}

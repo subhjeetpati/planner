@@ -44,15 +44,15 @@ describe('the to-do list', () => {
 
   it('keeps the order things were added, and never counts towards a day', () => {
     expect(todoList(base, TODAY).map((i) => i.task.title)).toEqual(['Flowers', 'Passport']);
-    const done = save(base, tick(todoList(base, TODAY)[0]!));
+    const done = save(base, tick(base, todoList(base, TODAY)[0]!, TODAY));
     expect([dayScore(done, TODAY), dayScore(base, TODAY)]).toEqual([{ done: 0, total: 1 }, { done: 0, total: 1 }]);
   });
 
   it('keeps a ticked one until midnight, and unticks', () => {
-    const done = save(base, tick(todoList(base, TODAY)[0]!));
+    const done = save(base, tick(base, todoList(base, TODAY)[0]!, TODAY));
     expect(todoList(done, TODAY).map((i) => i.status)).toEqual(['done', 'open']);
     expect(todoList(done, addDays(TODAY, 1)).map((i) => i.task.title)).toEqual(['Passport']);
-    expect(todoList(save(done, tick(todoList(done, TODAY)[0]!)), addDays(TODAY, 1))).toHaveLength(2);
+    expect(todoList(save(done, tick(done, todoList(done, TODAY)[0]!, TODAY)), addDays(TODAY, 1))).toHaveLength(2);
   });
 
   it('gives one a day, and takes it back to the list', () => {
@@ -72,7 +72,7 @@ describe('the to-do list', () => {
 
 describe('dragging in the week', () => {
   let gym = start({ tasks: [task({ id: 'g', title: 'Gym', date: '2027-03-01', repeat: [0, 3], start: 1140, length: 60 })] });
-  gym = save(gym, tick(on(gym, '2027-03-15')));
+  gym = save(gym, tick(gym, on(gym, '2027-03-15'), TODAY));
   const scores = (data: Data) => Array.from({ length: 21 }, (_, i) => dayScore(data, addDays(YESTERDAY, -i)));
 
   it('lands on quarters of an hour, inside the day', () => {

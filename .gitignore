@@ -2,7 +2,7 @@ node_modules
 dist
 dev-dist
 .DS_Store
-# Keys never go in the repository. Copy .env.example (added in stage 7) to .env.local.
+# Keys never go in the repository. Copy .env.example to .env.local.
 .env
 .env.*
 !.env.example

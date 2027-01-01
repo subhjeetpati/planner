@@ -6,6 +6,7 @@ import { activeHabits, addHabit, stopHabit } from '../lib/habits';
 import { guessArea } from '../lib/parse';
 import { finishSetup, isSetUp } from '../lib/settings';
 import { commit, commitWithUndo, currentData, useData } from '../lib/store';
+import { canSync } from '../lib/sync';
 import type { Area, Data } from '../lib/types';
 import { useNow } from '../lib/useNow';
 import { GoalList, type Unfinished } from '../ui/GoalList';
@@ -68,6 +69,7 @@ export function Setup() {
         {index === 3 && <TargetFields data={data} />}
         <div className="setup-end">
           <button type="button" className="main" onClick={next}>{NEXT[index]}</button>
+          {index === 0 && canSync && <Link className="text-button" to="/settings/sync">I use it on another device</Link>}
           {index === 0 && <Link className="text-button" to="/settings/backup">I have a backup to import</Link>}
         </div>
       </div>

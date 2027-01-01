@@ -2,13 +2,15 @@ import { useEffect, useRef } from 'react';
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { APP_NAME } from './config';
 import { Clear } from './screens/Clear';
+import { Goal } from './screens/Goal';
 import { Goals } from './screens/Goals';
 import { Habits } from './screens/Habits';
-import { Later } from './screens/Later';
+import { Notes } from './screens/Notes';
 import { Settings } from './screens/Settings';
 import { Setup } from './screens/Setup';
 import { Today } from './screens/Today';
 import { Week } from './screens/Week';
+import { Year } from './screens/Year';
 import { Nav } from './ui/Nav';
 import { ToastBar } from './ui/ToastBar';
 
@@ -39,9 +41,10 @@ function Frame() {
           <Route path="/day/:day" element={<Today />} />
           <Route path="/week/:day?" element={<Week />} />
           <Route path="/goals" element={<Goals />} />
+          <Route path="/goals/:id" element={<Goal />} />
           <Route path="/habits" element={<Habits />} />
-          <Route path="/notes" element={<Later title="Notes" stage={6} />} />
-          <Route path="/year" element={<Later title="Year" stage={6} />} />
+          <Route path="/notes/:id?" element={<Notes />} />
+          <Route path="/year/:year?" element={<Year />} />
           <Route path="/clear" element={<Clear />} />
           <Route path="/settings/:part?" element={<Settings />} />
           <Route path="/setup/:step?" element={<Setup />} />

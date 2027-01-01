@@ -10,9 +10,10 @@ const TODAY = '2027-03-18';
 const NOW = new Date('2027-03-18T10:00:00+05:30');
 let full = start({
   entries: [setEntry(TODAY, 'mood', 4), setEntry(TODAY, 'line', 'Good walk')], streaks: [{ id: 's', name: 'No sugar', order: 0, start: '2027-03-01' }], slips: [{ id: 's:2027-03-10', streakId: 's', day: '2027-03-10' }],
-  goals: [{ id: 'g', title: 'Run', area: 'body', order: 0, doneOn: null }], settings: [{ id: 'name', value: 'Riya' }],
+  goals: [{ id: 'g', title: 'Run', area: 'body', order: 0, doneOn: null }], steps: [{ id: 'st', goalId: 'g', title: 'Run 5 km', order: 0, doneOn: TODAY }],
+  notes: [{ id: 'n', title: 'Ideas', text: 'One', pinned: true, editedAt: 5 }], settings: [{ id: 'name', value: 'Riya' }],
   habits: [habit()], tasks: [task(), task({ id: 'r', title: 'Gym', repeat: [3], start: 1140 })] });
-full = save(full, tick(plannedOn(full, TODAY)[0]!), { ticks: [setTick(full.habits.get('h')!, TODAY, true)] });
+full = save(full, tick(full, plannedOn(full, TODAY)[0]!, TODAY), { ticks: [setTick(full.habits.get('h')!, TODAY, true)] });
 const file = JSON.stringify(makeBackup(full, NOW));
 const plain = (data: typeof full) => Object.values(data).map((t) => live<{ id: string; updatedAt: number }>(t).map(({ updatedAt, ...row }) => JSON.stringify({ ...row, deleted: undefined })).sort());
 
@@ -41,6 +42,6 @@ it('opens a backup from before trackers and settings', () => {
 it.each([
   ['not json', "can't be read"],
   ['{"app":"shelf","tables":{}}', "isn't a backup"],
-  ['{"app":"planner","version":3,"tables":{}}', 'newer version'],
+  ['{"app":"planner","version":4,"tables":{}}', 'newer version'],
   ['{"app":"planner","version":1,"tables":{"ticks":[{"id":"x","habitId":"h","day":"2027-02-30","done":true}]}}', 'damaged'],
 ])('refuses %s', (text, message) => expect(() => readBackup(text)).toThrow(message));

@@ -1,9 +1,10 @@
-import { useImperativeHandle, useState, type FormEvent, type Ref } from 'react';
+import { useImperativeHandle, useState, type Ref } from 'react';
 import { addGoal, MOST_GOALS, openGoals } from '../lib/goals';
 import { guessArea } from '../lib/parse';
 import { areaNames } from '../lib/settings';
 import { commit, commitWithUndo, currentData, useData } from '../lib/store';
-import type { Area, Goal } from '../lib/types';
+import type { Area } from '../lib/types';
+import { GoalForm } from './GoalForm';
 import { AreaPicker } from './pickers';
 
 /** Lets a page add what is still sitting in the box when moving on. */
@@ -11,7 +12,7 @@ export interface Unfinished {
   finish: () => void;
 }
 
-/** Up to five open goals. Tap one to change or remove it. */
+/** Up to five open goals, for first-time setup. Tap one to change or remove it. */
 export function GoalList({ ref }: { ref?: Ref<Unfinished> }) {
   const data = useData();
   const goals = openGoals(data);
@@ -37,7 +38,12 @@ export function GoalList({ ref }: { ref?: Ref<Unfinished> }) {
           {goals.map((goal) => (
             <li key={goal.id} className="card" style={{ '--area': `var(--${goal.area})` }}>
               {open === goal.id ? (
-                <GoalForm goal={goal} onClose={() => setOpen(null)} />
+                <GoalForm
+                  goal={goal}
+                  onCancel={() => setOpen(null)}
+                  onSave={(title, area) => { commit({ goals: [{ ...goal, title, area }] }); setOpen(null); }}
+                  onRemove={() => { commitWithUndo({ goals: [{ ...goal, deleted: true }] }, `${goal.title} removed`); setOpen(null); }}
+                />
               ) : (
                 <button type="button" className="goal" onClick={() => setOpen(goal.id)}>
                   <span className="dot" />
@@ -62,29 +68,5 @@ export function GoalList({ ref }: { ref?: Ref<Unfinished> }) {
         </form>
       )}
     </>
-  );
-}
-
-function GoalForm({ goal, onClose }: { goal: Goal; onClose: () => void }) {
-  const [title, setTitle] = useState(goal.title);
-  const [area, setArea] = useState(goal.area);
-  const save = (event: FormEvent) => {
-    event.preventDefault();
-    if (!title.trim()) return;
-    commit({ goals: [{ ...goal, title: title.trim(), area }] });
-    onClose();
-  };
-  return (
-    <form className="habit-form" onSubmit={save}>
-      <label className="field">
-        <span>Goal</span>
-        <input value={title} required maxLength={120} autoComplete="off" onChange={(event) => setTitle(event.target.value)} />
-      </label>
-      <AreaPicker value={area} onChange={setArea} />
-      <div className="halves">
-        <button type="button" className="quiet" onClick={() => { commitWithUndo({ goals: [{ ...goal, deleted: true }] }, `${goal.title} removed`); onClose(); }}>Remove</button>
-        <button type="submit" className="main">Save</button>
-      </div>
-    </form>
   );
 }

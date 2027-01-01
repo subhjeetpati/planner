@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
-import { addDays, dayKey, formatDay, formatLength, formatMonth, formatTime, formatWeekday, isDay, relativeDay, weekNumber, weekOf, yearOf, type DayKey } from '../lib/dates';
+import { addDays, dayInText, dayKey, formatDay, formatLength, formatMonth, formatTime, formatWeekday, isDay, weekNumber, weekOf, yearOf, type DayKey } from '../lib/dates';
 import { areaNames, isSetUp } from '../lib/settings';
 import { commitWithUndo, currentData, useData } from '../lib/store';
 import { canLeaveDay, isEditable, plannedOn, reschedule, todoList, type Planned } from '../lib/tasks';
@@ -111,7 +111,7 @@ function Days({ data, first, today }: { data: Data; first: DayKey; today: DayKey
     const { task, day } = item;
     if (!to || (to.date === (task.date && day) && to.start === task.start && to.length === task.length)) return;
     const time = to.start === null ? '' : `, ${formatTime(to.start)}`;
-    const where = to.date ? `${relativeDay(to.date, today).replace(/^(To|Ye)/, (word) => word.toLowerCase())}${time}` : 'your to-do list';
+    const where = to.date ? `${dayInText(to.date, today)}${time}` : 'your to-do list';
     const only = task.repeat ? ', this time only' : '';
     commitWithUndo(reschedule(currentData(), item, { date: to.date, start: to.start, length: to.length }, today), resizing ? `${task.title} now lasts ${formatLength(to.length)}${only}` : `${task.title} moved to ${where}${only}`);
   }

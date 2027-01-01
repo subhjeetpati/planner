@@ -11,7 +11,7 @@ export function TodoList({ data, today, areas, onOpen }: { data: Data; today: st
       <h2>To-do list</h2>
       {items.length ? (
         <ul className="todo">
-          {items.map((item) => <TaskRow key={item.task.id} item={item} areaName={areas[item.task.area]} locked={false} onTick={() => commit(tick(item))} onOpen={() => onOpen(item)} />)}
+          {items.map((item) => <TaskRow key={item.task.id} item={item} areaName={areas[item.task.area]} locked={false} onTick={() => commit(tick(data, item, today))} onOpen={() => onOpen(item)} />)}
         </ul>
       ) : (
         <p className="muted">Nothing on your list. Thoughts with no day land here when you clear your head.</p>

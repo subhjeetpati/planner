@@ -88,6 +88,16 @@ export function relativeDay(key: DayKey, today: DayKey): string {
   return `${formatWeekday(key).slice(0, 3)} ${formatDay(key)}${year}`;
 }
 
+/** The same inside a sentence: "moved to tomorrow", "moved to Fri 19 March". */
+export const dayInText = (key: DayKey, today: DayKey) => relativeDay(key, today).replace(/^(Today|Tomorrow|Yesterday)$/, (word) => word.toLowerCase());
+
+/** For a time box: 660 is "11:00", and no time is empty. */
+export const toClock = (minutes: number | null) => (minutes === null ? '' : `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`);
+export function fromClock(value: string): number | null {
+  const [hour, minute] = value.split(':').map(Number);
+  return hour === undefined || minute === undefined || Number.isNaN(hour + minute) ? null : hour * 60 + minute;
+}
+
 /** Minutes since local midnight. */
 export const minutesOf = (moment: Date) => moment.getHours() * 60 + moment.getMinutes();
 

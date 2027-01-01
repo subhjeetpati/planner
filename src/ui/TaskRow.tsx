@@ -6,6 +6,7 @@ function details({ task, status }: Planned): string {
   const parts = [task.start === null ? 'Any time' : formatTime(task.start)];
   if (task.start !== null && task.length !== DEFAULT_LENGTH) parts.push(formatLength(task.length));
   if (task.repeat) parts.push(formatRepeat(task.repeat).replace(/^[EW]/, (letter) => letter.toLowerCase()));
+  if (task.goalStep) parts.push('from your goals');
   if (status === 'moved') parts.push('moved to another day');
   if (status === 'letgo') parts.push('let go');
   return parts.join(', ');

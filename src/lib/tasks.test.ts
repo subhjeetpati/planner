@@ -22,7 +22,7 @@ describe('day score', () => {
   it('counts tasks dated that day and habits due that day, and nothing else', () => {
     let data = start({ habits: [habit()], tasks: [task(), task({ id: 'list', date: null }), task({ id: 'other', date: '2027-03-19' })] });
     expect(dayScore(data, TODAY)).toEqual({ done: 0, total: 2 });
-    data = save(data, tick(on(data, TODAY)));
+    data = save(data, tick(data, on(data, TODAY), TODAY));
     expect(dayScore(data, TODAY)).toEqual({ done: 1, total: 2 });
     data = save(data, { ticks: [setTick(data.habits.get('h')!, TODAY, true)] });
     expect(dayScore(data, TODAY)).toEqual({ done: 2, total: 2 });
@@ -37,7 +37,7 @@ describe('day score', () => {
 
   it('is exactly as it was after ticking and unticking ten times', () => {
     let data = start({ tasks: [task()] });
-    for (let i = 0; i < 20; i++) data = save(data, tick(on(data, TODAY)));
+    for (let i = 0; i < 20; i++) data = save(data, tick(data, on(data, TODAY), TODAY));
     expect(dayScore(data, TODAY)).toEqual({ done: 0, total: 1 });
   });
 });
@@ -56,18 +56,18 @@ describe('a single task', () => {
 
   it.each(['move', 'let go', 'edit the date'])('%s after its day is over: still not done on that day', (way) => {
     let data = start({ tasks: [task({ date: YESTERDAY }), task({ id: 'x', title: 'Done', date: YESTERDAY })] });
-    data = save(data, tick(on(data, YESTERDAY, 'Done')));
+    data = save(data, tick(data, on(data, YESTERDAY, 'Done'), TODAY));
     const item = on(data, YESTERDAY, 'Bank');
     data = save(data, way === 'move' ? moveTask(item, TODAY, TODAY) : way === 'let go' ? letGo(item) : editTask(data, item, fields(item.task, { date: TODAY }), 'one', TODAY));
     expect(dayScore(data, YESTERDAY)).toEqual({ done: 1, total: 2 });
     expect(titles(data, TODAY)).toEqual(way === 'let go' ? [] : ['Bank']);
     expect(leftovers(data, TODAY)).toEqual([]);
-    if (way !== 'let go') expect(dayScore(save(data, tick(on(data, TODAY))), YESTERDAY)).toEqual({ done: 1, total: 2 });
+    if (way !== 'let go') expect(dayScore(save(data, tick(data, on(data, TODAY), TODAY)), YESTERDAY)).toEqual({ done: 1, total: 2 });
   });
 
   it('keeps its tick when it starts to repeat, and when it stops', () => {
     let data = start({ tasks: [task()] });
-    data = save(data, tick(on(data, TODAY)));
+    data = save(data, tick(data, on(data, TODAY), TODAY));
     data = save(data, editTask(data, on(data, TODAY), fields(on(data, TODAY).task, { repeat: [3] }), 'one', TODAY));
     expect([on(data, TODAY).status, on(data, '2027-03-25').status]).toEqual(['done', 'open']);
     data = save(data, editTask(data, on(data, TODAY), fields(on(data, TODAY).task, { repeat: null }), 'later', TODAY));
@@ -83,7 +83,7 @@ describe('a single task', () => {
 describe('a repeating task', () => {
   // Every day from 1 March, ticked on the 15th and on today.
   let base = start({ tasks: [task({ title: 'Gym', date: '2027-03-01', repeat: [0, 1, 2, 3, 4, 5, 6], start: 1140 })] });
-  base = save(base, tick(on(base, '2027-03-15')), tick(on(base, TODAY)));
+  base = save(base, tick(base, on(base, '2027-03-15'), TODAY), tick(base, on(base, TODAY), TODAY));
   const past = history(base);
 
   it('ticks one day at a time', () => {

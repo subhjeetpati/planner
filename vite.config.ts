@@ -18,12 +18,30 @@ function appName(): Plugin {
   };
 }
 
+/**
+ * The address and key for sync end up in the published page, where anyone can read them. That is what
+ * the publishable key is for: on its own it opens nothing. A secret key would open everything.
+ */
+function noSecretKey(): Plugin {
+  return {
+    name: 'no-secret-key',
+    configResolved({ env }) {
+      const key = String(env.VITE_SUPABASE_KEY ?? '');
+      const claims = Buffer.from(key.split('.')[1] ?? '', 'base64url').toString();
+      if (key.startsWith('sb_secret_') || claims.includes('service_role')) {
+        throw new Error('VITE_SUPABASE_KEY is a secret key. Use the publishable key instead, and replace the secret one in Supabase.');
+      }
+    },
+  };
+}
+
 export default defineConfig({
   base,
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   plugins: [
     react(),
     appName(),
+    noSecretKey(),
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: false, // registered in src/lib/offline.ts

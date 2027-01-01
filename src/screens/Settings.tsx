@@ -6,11 +6,13 @@ import { dayKey, formatDay, formatTime, minutesOf, yearOf } from '../lib/dates';
 import { openedAsApp, useOfflineReady } from '../lib/offline';
 import { change, typedAreaName } from '../lib/settings';
 import { commit, currentData, keptBackup, restore, useData } from '../lib/store';
+import { useSync } from '../lib/sync';
 import { showToast } from '../lib/toast';
 import { AREAS } from '../lib/types';
 import { useNow } from '../lib/useNow';
 import { NameField, TargetFields } from '../ui/ProfileFields';
 import { StreakSettings } from '../ui/StreakSettings';
+import { SyncSettings } from '../ui/SyncSettings';
 
 /** Saves a file: the share sheet on a phone, which offers Files, and a download anywhere else. */
 async function saveFile(backup: Backup) {
@@ -47,8 +49,9 @@ function contents({ tables }: Backup): string {
     count(tables.ticks?.filter((t) => 'done' in t && t.done).length ?? 0, 'habit tick'),
     count(tables.streaks?.length ?? 0, 'streak'),
     count(tables.goals?.length ?? 0, 'goal'),
+    count(tables.notes?.length ?? 0, 'note'),
     `${count(daysWritten, 'day')} of check-ins`,
-  ].filter((part) => !part.startsWith('0 ')).join(', ') || 'nothing in it yet';
+  ].filter((part) => !part.startsWith('0 ')).join(', ') || (tables.settings?.length ? 'only your settings' : '');
 }
 
 export function Settings() {
@@ -56,6 +59,7 @@ export function Settings() {
   const data = useData();
   const today = dayKey(useNow());
   const offline = useOfflineReady();
+  const { email } = useSync();
   const [chosen, setChosen] = useState<Backup | null>(null);
   const [problem, setProblem] = useState('');
   const [kept, setKept] = useState<Backup>();
@@ -126,9 +130,11 @@ export function Settings() {
         </div>
       </section>
 
+      <SyncSettings />
+
       <section className="card section" id="backup">
         <h2 tabIndex={-1}>Backup</h2>
-        <p className="muted">Until sync arrives, everything lives on this device only. Save a copy now and then.</p>
+        <p className="muted">A file with everything in it, to keep somewhere safe.</p>
         <button type="button" className="main" onClick={() => void saveFile(makeBackup(currentData(), new Date()))}>Export everything</button>
         <label className="quiet file">
           Import a backup
@@ -137,14 +143,14 @@ export function Settings() {
         {problem && <p role="alert">{problem}</p>}
         {chosen && (
           <div className="confirm" role="alert">
-            <p>This backup is from {savedWhen(chosen)}. It has {contents(chosen)}. It replaces everything here, and a copy of what's here now is kept first.</p>
+            <p>This backup is from {savedWhen(chosen)}. It has {contents(chosen) || 'nothing in it yet'}. It replaces everything {email ? 'on all your devices' : 'here'}, and a copy of what's here now is kept first.</p>
             <div className="halves">
               <button type="button" className="quiet" onClick={() => setChosen(null)}>Cancel</button>
               <button type="button" className="main" onClick={() => void replaceWith(chosen, 'Backup imported')}>Replace</button>
             </div>
           </div>
         )}
-        {kept && !chosen && (
+        {kept && contents(kept) && !chosen && (
           <div className="confirm">
             <p className="muted">Kept from before your last import: {contents(kept)}, saved {savedWhen(kept)}.</p>
             <button type="button" className="quiet" onClick={() => void replaceWith(kept, 'Put back as it was')}>Put it back</button>

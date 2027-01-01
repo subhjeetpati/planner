@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { addDays, relativeDay, type DayKey } from '../lib/dates';
+import { addDays, dayInText, type DayKey } from '../lib/dates';
 import { commitWithUndo, currentData } from '../lib/store';
 import { canDelete, canLeaveDay, deleteTask, editTask, letGo, moveTask, type Planned, type Scope, type TaskFields } from '../lib/tasks';
 import { CloseIcon } from './icons';
@@ -27,16 +27,16 @@ export function TaskEditor({ item, today, onClose }: { item: Planned; today: Day
     if (!title) return;
     const next: TaskFields = { ...fields, title, repeat: showRepeat && fields.repeat?.length ? fields.repeat : null };
     const away = !wholeSeries && next.date !== (listed ? null : day);
-    const where = next.date ? relativeDay(next.date, today) : 'your to-do list';
+    const where = next.date ? dayInText(next.date, today) : 'your to-do list';
     commitWithUndo(editTask(currentData(), item, next, scope, today), away ? `${title} moved to ${where}` : `${title} saved`);
     close();
   };
   const move = (to: DayKey) => {
-    commitWithUndo(moveTask(item, to, today), `${task.title} moved to ${relativeDay(to, today).toLowerCase()}`);
+    commitWithUndo(moveTask(item, to, today), `${task.title} moved to ${dayInText(to, today)}`);
     close();
   };
   const remove = () => {
-    commitWithUndo(deleteTask(item, scope), wholeSeries ? `${task.title} stopped from ${relativeDay(day, today)}` : `${task.title} deleted`);
+    commitWithUndo(deleteTask(item, scope), wholeSeries ? `${task.title} stopped from ${dayInText(day, today)}` : `${task.title} deleted`);
     close();
   };
 

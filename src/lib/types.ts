@@ -61,7 +61,6 @@ export interface Tick extends Row {
   done: boolean;
 }
 
-
 export const TRACKERS = ['water', 'sleep', 'move', 'read'] as const;
 export type Tracker = (typeof TRACKERS)[number];
 /** One thing written down about a day: a tracker, mood and energy from 1 to 5, or the one line. */
@@ -90,6 +89,22 @@ export interface Goal extends Row {
   doneOn: DayKey | null;
 }
 
+/** One step towards a goal. It has the goal's area, so the two can't disagree. */
+export interface Step extends Row {
+  goalId: string;
+  title: string;
+  order: number;
+  doneOn: DayKey | null;
+}
+
+export interface Note extends Row {
+  title: string;
+  text: string;
+  pinned: boolean;
+  /** When it was last written in. Pinning leaves this alone. */
+  editedAt: number;
+}
+
 /** `name`, `target:water`, `area:body` and so on: a row each, so changing one never undoes another. */
 export interface Setting extends Row {
   value: number | string | boolean;
@@ -104,10 +119,12 @@ export interface Tables {
   streaks: Streak;
   slips: Slip;
   goals: Goal;
+  steps: Step;
+  notes: Note;
   settings: Setting;
 }
 export type TableName = keyof Tables;
-export const TABLES: readonly TableName[] = ['tasks', 'marks', 'habits', 'ticks', 'entries', 'streaks', 'slips', 'goals', 'settings'];
+export const TABLES: readonly TableName[] = ['tasks', 'marks', 'habits', 'ticks', 'entries', 'streaks', 'slips', 'goals', 'steps', 'notes', 'settings'];
 
 export type Data = { readonly [T in TableName]: ReadonlyMap<string, Tables[T]> };
 /** A row about to be saved. The save adds the time. */

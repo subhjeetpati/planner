@@ -1,16 +1,9 @@
 import type { ReactNode } from 'react';
-import { addDays, formatLength, formatRepeat, weekday, type DayKey } from '../lib/dates';
+import { addDays, formatLength, formatRepeat, fromClock, toClock, weekday, type DayKey } from '../lib/dates';
 import { EDITABLE_DAYS, type TaskFields } from '../lib/tasks';
 import { AreaPicker, WeekdayPicker } from './pickers';
 
 const LENGTHS = [15, 30, 45, 60, 90, 120, 180, 240, 480];
-
-const toClock = (minutes: number | null) =>
-  minutes === null ? '' : `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
-function fromClock(value: string): number | null {
-  const [hour, minute] = value.split(':').map(Number);
-  return hour === undefined || minute === undefined || Number.isNaN(hour + minute) ? null : hour * 60 + minute;
-}
 
 interface Props {
   fields: TaskFields;
