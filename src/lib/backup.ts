@@ -1,18 +1,21 @@
 import { isDay } from './dates';
 import { live } from './data';
-import { AREAS, TABLES, type Data, type Draft, type Row, type Rows, type TableName } from './types';
+import { AREAS, TABLES, TRACKERS, type Data, type Draft, type Row, type Rows, type TableName } from './types';
+
+/** 2 added trackers, check-ins, the one line, streaks, goals and settings. Version 1 files still open. */
+const VERSION = 2;
 
 /** Everything in one JSON file. */
 export interface Backup {
   app: 'planner';
-  version: 1;
+  version: number;
   savedAt: string;
   tables: { [T in TableName]?: Row[] };
 }
 
 export const makeBackup = (data: Data, now: Date): Backup => ({
   app: 'planner',
-  version: 1,
+  version: VERSION,
   savedAt: now.toISOString(),
   tables: Object.fromEntries(TABLES.map((name) => [name, live<Row>(data[name])])),
 });
@@ -36,6 +39,11 @@ const SHAPES: { [T in TableName]: Record<string, (value: unknown) => boolean> } 
     periods: (value) => Array.isArray(value) && value.every((p) => isObject(p) && isDay(p.start) && orNull(isDay)(p.end) && isWeekdays(p.days)),
   },
   ticks: { habitId: isText, day: isDay, done: (value) => typeof value === 'boolean' },
+  entries: { day: isDay, kind: (value) => [...TRACKERS, 'mood', 'energy', 'line'].includes(value as string), value: (value) => isNumber(value) || isText(value) },
+  streaks: { name: isText, order: isNumber, start: isDay },
+  slips: { streakId: isText, day: isDay },
+  goals: { title: isText, area: isArea, order: isNumber, doneOn: orNull(isDay) },
+  settings: { value: (value) => isNumber(value) || isText(value) || typeof value === 'boolean' },
 };
 
 /** Reads a backup file. Throws a message fit to show when it isn't one. */
@@ -49,7 +57,7 @@ export function readBackup(text: string): Backup {
   if (!isObject(file) || file.app !== 'planner' || !isObject(file.tables)) {
     throw new Error("That isn't a backup from this app.");
   }
-  if (file.version !== 1) throw new Error('That backup is from a newer version of the app. Update the app, then try again.');
+  if (file.version !== 1 && file.version !== VERSION) throw new Error('That backup is from a newer version of the app. Update the app, then try again.');
   const tables: Backup['tables'] = {};
   for (const name of TABLES) {
     const rows = file.tables[name] ?? [];
@@ -59,7 +67,7 @@ export function readBackup(text: string): Backup {
     if (!good) throw new Error(`That backup is damaged: its ${name} can't be read. Nothing was changed.`);
     tables[name] = rows as Row[];
   }
-  return { app: 'planner', version: 1, savedAt: isText(file.savedAt) ? String(file.savedAt) : '', tables };
+  return { app: 'planner', version: file.version, savedAt: isText(file.savedAt) ? String(file.savedAt) : '', tables };
 }
 
 /** The rows that make the data match the backup: everything in it comes back, everything else goes. */

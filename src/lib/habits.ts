@@ -1,6 +1,6 @@
 import { addDays, monthDays, weekday, type DayKey } from './dates';
-import { live } from './data';
-import type { Data, Draft, Habit, Period, Tick } from './types';
+import { byOrder, live, newId, orderAt } from './data';
+import type { Area, Data, Draft, Habit, Period, Tick } from './types';
 
 export const tickId = (habitId: string, day: DayKey) => `${habitId}:${day}`;
 
@@ -19,7 +19,6 @@ export const setTick = (habit: Habit, day: DayKey, done: boolean): Draft<Tick> =
   id: tickId(habit.id, day), habitId: habit.id, day, done,
 });
 
-const byOrder = (a: Habit, b: Habit) => a.order - b.order || a.id.localeCompare(b.id);
 const last = (habit: Habit) => habit.periods.at(-1);
 
 export const isStopped = (habit: Habit) => !!last(habit)?.end;
@@ -103,10 +102,17 @@ export function restartHabit(habit: Habit, today: DayKey): Period[] {
   return [...habit.periods, { start: today, end: null, days: current.days }];
 }
 
-/** An order that puts a habit at `index` among the others, so that only that one habit is saved. */
-export function orderAt(others: readonly Habit[], index: number): number {
-  const before = others[index - 1]?.order;
-  const after = others[index]?.order;
-  if (before === undefined) return after === undefined ? 0 : after - 1;
-  return after === undefined ? before + 1 : (before + after) / 2;
+/** Counts from today, and goes at the end of the list. */
+export function newHabit(data: Data, name: string, area: Area, days: number[], today: DayKey): Draft<Habit> {
+  const others = activeHabits(data);
+  return { id: newId(), name, area, order: orderAt(others, others.length), periods: [{ start: today, end: null, days }] };
+}
+
+const named = (habits: Habit[], name: string) => habits.find((h) => h.name.toLowerCase() === name.toLowerCase());
+
+/** Adds a habit by name alone. If one with that name was stopped, that one comes back with its history. */
+export function addHabit(data: Data, name: string, area: Area, today: DayKey): Draft<Habit> | null {
+  if (named(activeHabits(data), name)) return null;
+  const stopped = named(stoppedHabits(data), name);
+  return stopped ? { ...stopped, periods: restartHabit(stopped, today) } : newHabit(data, name, area, [0, 1, 2, 3, 4, 5, 6], today);
 }

@@ -21,9 +21,11 @@ Edit `APP_NAME` in `src/config.ts`. The page title, home-screen label, manifest 
 | Path | What it holds |
 |---|---|
 | `src/lib/dates.ts` | Every date rule. Plan dates are local `YYYY-MM-DD` days, never UTC timestamps |
-| `src/lib/types.ts` | What is saved: tasks, marks, habits and ticks, one row each |
+| `src/lib/types.ts` | What is saved: tasks, marks, habits, ticks and the rest, one row each |
 | `src/lib/tasks.ts`, `src/lib/habits.ts` | Day score, repeats, leftovers and streaks, always worked out from the ticks |
 | `src/lib/parse.ts` | Reads lines such as "Dentist tomorrow 3pm", in plain code |
+| `src/lib/entries.ts`, `src/lib/streaks.ts` | Trackers, check-in and the one line, a row per value per day; and days since |
+| `src/lib/settings.ts`, `src/lib/goals.ts` | Name, targets and area names; and the five open goals |
 | `src/lib/store.ts` | Holds the data, saves it to IndexedDB on the device, and undoes |
 | `src/lib/backup.ts` | Export and import as one JSON file |
 | `src/lib/trail.ts` | The trail up the mountain and where the marker stands |

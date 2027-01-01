@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { addDays, formatLength, formatRepeat, relativeDay, weekday, type DayKey } from '../lib/dates';
 import { commitWithUndo, currentData } from '../lib/store';
 import { canDelete, deleteTask, editTask, letGo, moveTask, EDITABLE_DAYS, type Planned, type Scope, type TaskFields } from '../lib/tasks';
 import { CloseIcon } from './icons';
 import { AreaPicker, WeekdayPicker } from './pickers';
+import { useSheet } from './useSheet';
 
 const LENGTHS = [15, 30, 45, 60, 90, 120, 180, 240, 480];
 
@@ -17,16 +18,12 @@ function fromClock(value: string): number | null {
 export function TaskEditor({ item, today, onClose }: { item: Planned; today: DayKey; onClose: () => void }) {
   const { task, day, status } = item;
   const past = day < today;
-  const dialog = useRef<HTMLDialogElement>(null);
+  const { sheet, close } = useSheet(onClose);
   const [fields, setFields] = useState<TaskFields>({
     title: task.title, area: task.area, date: day, start: task.start, length: task.length, repeat: task.repeat,
   });
   const [scope, setScope] = useState<Scope>('one');
   const change = (changes: Partial<TaskFields>) => setFields((f) => ({ ...f, ...changes }));
-
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
 
   const wasRepeating = !!task.repeat;
   const wholeSeries = wasRepeating && scope === 'later';
@@ -34,8 +31,6 @@ export function TaskEditor({ item, today, onClose }: { item: Planned; today: Day
   // A day that is over keeps its done items, and "this and later" follows the weekdays instead.
   const showDate = !wholeSeries && !(past && status === 'done');
 
-  // Closing the dialog itself, rather than just removing it, puts focus back on the task.
-  const close = () => dialog.current?.close();
   const save = (event: FormEvent) => {
     event.preventDefault();
     const title = fields.title.trim();
@@ -60,7 +55,7 @@ export function TaskEditor({ item, today, onClose }: { item: Planned; today: Day
   };
 
   return (
-    <dialog ref={dialog} className="sheet" aria-labelledby="edit-task" onClose={onClose} onClick={(event) => event.target === dialog.current && close()}>
+    <dialog {...sheet} aria-labelledby="edit-task">
       <form onSubmit={save}>
         <header>
           <h2 id="edit-task">Edit task</h2>

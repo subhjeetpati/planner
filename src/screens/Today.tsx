@@ -2,35 +2,44 @@ import { useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { addDays, dayKey, dayOfYear, daysInYear, formatDay, formatTime, formatWeekday, greeting, isDay, minutesOf, relativeDay, yearOf, yearProgress, type DayKey } from '../lib/dates';
 import { activeHabits, dueHabits, isTicked, setTick } from '../lib/habits';
+import { areaNames, isSetUp, userName } from '../lib/settings';
 import { commit, commitWithUndo, useData } from '../lib/store';
 import { dayScore, distinct, isEditable, leftovers, letGo, moveLeftovers, nextUp, percent, plannedOn, tick, type Planned } from '../lib/tasks';
+import type { Data } from '../lib/types';
 import { useNow } from '../lib/useNow';
 import { AddTask } from '../ui/AddTask';
+import { CheckIn } from '../ui/CheckIn';
 import { HabitRow } from '../ui/HabitRow';
 import { BackIcon, ForwardIcon, SettingsIcon } from '../ui/icons';
 import { Mountain } from '../ui/Mountain';
+import { OneLine } from '../ui/OneLine';
 import { Ring } from '../ui/Ring';
+import { Streaks } from '../ui/Streaks';
 import { TaskEditor } from '../ui/TaskEditor';
 import { TaskRow } from '../ui/TaskRow';
+import { Trackers } from '../ui/Trackers';
 
 export function Today() {
   const { day: asked } = useParams();
   const now = useNow();
+  const data = useData();
   const today = dayKey(now);
+  if (!isSetUp(data)) return <Navigate to="/setup/name" replace />;
   if (asked !== undefined && (!isDay(asked) || asked === today)) return <Navigate to="/" replace />;
-  return <Day day={asked ?? today} today={today} now={now} />;
+  return <Day data={data} day={asked ?? today} today={today} now={now} />;
 }
 
 const pathTo = (day: DayKey, today: DayKey) => (day === today ? '/' : `/day/${day}`);
 
-function Day({ day, today, now }: { day: DayKey; today: DayKey; now: Date }) {
-  const data = useData();
+function Day({ data, day, today, now }: { data: Data; day: DayKey; today: DayKey; now: Date }) {
   const [editing, setEditing] = useState<Planned | null>(null);
   const plan = plannedOn(data, day);
   const habits = dueHabits(data, day);
   const score = dayScore(data, day);
   const locked = !isEditable(day, today);
   const near = relativeDay(day, today);
+  const name = userName(data);
+  const areas = areaNames(data);
   const named = ['Today', 'Yesterday', 'Tomorrow'].includes(near);
 
   return (
@@ -43,9 +52,9 @@ function Day({ day, today, now }: { day: DayKey; today: DayKey; now: Date }) {
               <span className="weekday">{formatWeekday(day)} </span>
               {formatDay(day)}
             </h1>
-            <p>{day === today ? greeting(now) : near === 'Yesterday' || near === 'Tomorrow' ? near : yearOf(day) === yearOf(today) ? formatWeekday(day) : yearOf(day)}</p>
+            <p>{day === today ? `${greeting(now)}${name && `, ${name}`}` : near === 'Yesterday' || near === 'Tomorrow' ? near : yearOf(day) === yearOf(today) ? formatWeekday(day) : yearOf(day)}</p>
           </div>
-          <Link className="round" to="/settings" aria-label="Settings"><SettingsIcon /></Link>
+          <Link className="round" to="/settings" aria-label="Settings">{name ? [...name][0]!.toUpperCase() : <SettingsIcon />}</Link>
         </div>
       </header>
 
@@ -76,7 +85,7 @@ function Day({ day, today, now }: { day: DayKey; today: DayKey; now: Date }) {
             {plan.length ? (
               <ul>
                 {plan.map((item) => (
-                  <TaskRow key={item.task.id} item={item} locked={locked} onTick={() => commit(tick(item))} onOpen={() => setEditing(item)} />
+                  <TaskRow key={item.task.id} item={item} areaName={areas[item.task.area]} locked={locked} onTick={() => commit(tick(item))} onOpen={() => setEditing(item)} />
                 ))}
               </ul>
             ) : (
@@ -86,27 +95,42 @@ function Day({ day, today, now }: { day: DayKey; today: DayKey; now: Date }) {
           </section>
         </div>
 
-        <section className="section">
-          <div className="section-head">
-            <h2>Habits</h2>
-            {activeHabits(data).length > 0 && <Link className="text-button" to="/habits">Edit</Link>}
-          </div>
-          {habits.length > 0 ? (
-            <ul>
-              {habits.map((habit) => (
-                <HabitRow key={habit.id} data={data} habit={habit} day={day} today={today} locked={locked || day > today} onTick={() => commit({ ticks: [setTick(habit, day, !isTicked(data, habit, day))] })} />
-              ))}
-            </ul>
-          ) : activeHabits(data).length > 0 ? (
-            <p className="muted">No habits {day < today ? 'were' : 'are'} due on this day.</p>
-          ) : (
+        <div className="column">
+          <section className="section">
+            <div className="section-head">
+              <h2>Habits</h2>
+              {activeHabits(data).length > 0 && <Link className="text-button" to="/habits">Edit</Link>}
+            </div>
+            {habits.length > 0 ? (
+              <ul>
+                {habits.map((habit) => (
+                  <HabitRow key={habit.id} data={data} habit={habit} day={day} today={today} locked={locked || day > today} onTick={() => commit({ ticks: [setTick(habit, day, !isTicked(data, habit, day))] })} />
+                ))}
+              </ul>
+            ) : activeHabits(data).length > 0 ? (
+              <p className="muted">No habits {day < today ? 'were' : 'are'} due on this day.</p>
+            ) : (
+              <>
+                <p className="muted">No habits yet. Start with one you want to do most days.</p>
+                <Link className="quiet" to="/habits">Add a habit</Link>
+              </>
+            )}
+            {day > today && habits.length > 0 && <p className="muted small">You can tick these when the day comes.</p>}
+          </section>
+          {day <= today && (
             <>
-              <p className="muted">No habits yet. Start with one you want to do most days.</p>
-              <Link className="quiet" to="/habits">Add a habit</Link>
+              <CheckIn data={data} day={day} locked={locked} />
+              <Trackers data={data} day={day} locked={locked} />
             </>
           )}
-          {day > today && habits.length > 0 && <p className="muted small">You can tick these when the day comes.</p>}
-        </section>
+        </div>
+
+        {day <= today && (
+          <div className="column">
+            <Streaks data={data} day={day} today={today} locked={locked} />
+            <OneLine data={data} day={day} today={today} locked={locked} />
+          </div>
+        )}
       </div>
 
       {editing && <TaskEditor item={editing} today={today} onClose={() => setEditing(null)} />}

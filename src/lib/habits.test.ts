@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { orderAt } from './data';
 import { addDays, type DayKey } from './dates';
-import { activeHabits, changeDays, dayState, isDue, monthSoFar, orderAt, restartHabit, setTick, stopHabit, stoppedHabits, streak } from './habits';
+import { activeHabits, changeDays, dayState, isDue, monthSoFar, restartHabit, setTick, stopHabit, stoppedHabits, streak } from './habits';
 import { dayScore } from './tasks';
 import { EVERY_DAY, habit, save, start } from './testing';
 import type { Data, Habit } from './types';

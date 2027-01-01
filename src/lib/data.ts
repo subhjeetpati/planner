@@ -1,6 +1,6 @@
 import { TABLES, type Data, type Draft, type Row, type Rows, type TableName, type Tables } from './types';
 
-export const emptyData = (): Data => ({ tasks: new Map(), marks: new Map(), habits: new Map(), ticks: new Map() });
+export const emptyData = () => Object.fromEntries(TABLES.map((name) => [name, new Map()])) as unknown as Data;
 
 export const newId = () => crypto.randomUUID();
 
@@ -40,5 +40,15 @@ export function mergeRows(data: Data, rows: Written): Data {
   }
   return next as unknown as Data;
 }
+
+/** An order that puts a row at `index` among the others, so that only that one row is saved. */
+export function orderAt(others: readonly { order: number }[], index: number): number {
+  const before = others[index - 1]?.order;
+  const after = others[index]?.order;
+  if (before === undefined) return after === undefined ? 0 : after - 1;
+  return after === undefined ? before + 1 : (before + after) / 2;
+}
+
+export const byOrder = <T extends { order: number; id: string }>(a: T, b: T) => a.order - b.order || a.id.localeCompare(b.id);
 
 export const live = <T extends Row>(table: ReadonlyMap<string, T>): T[] => [...table.values()].filter((row) => !row.deleted);

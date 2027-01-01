@@ -1,6 +1,5 @@
 import { formatLength, formatRepeat, formatTime } from '../lib/dates';
 import { DEFAULT_LENGTH, type Planned } from '../lib/tasks';
-import { AREA_NAMES } from '../lib/types';
 import { Check } from './Check';
 
 function details({ task, status }: Planned): string {
@@ -13,7 +12,7 @@ function details({ task, status }: Planned): string {
 }
 
 /** The box ticks. The rest of the row opens the task. */
-export function TaskRow({ item, locked, onTick, onOpen }: { item: Planned; locked: boolean; onTick: () => void; onOpen: () => void }) {
+export function TaskRow({ item, areaName, locked, onTick, onOpen }: { item: Planned; areaName: string; locked: boolean; onTick: () => void; onOpen: () => void }) {
   const { task } = item;
   return (
     <li className="task" style={{ '--area': `var(--${task.area})` }}>
@@ -24,7 +23,7 @@ export function TaskRow({ item, locked, onTick, onOpen }: { item: Planned; locke
         <span className="row-name">{task.title}</span>
         <span className="row-meta">
           {details(item)}
-          <span className="sr-only">, {AREA_NAMES[task.area]}. Change</span>
+          <span className="sr-only">, {areaName}. Change</span>
         </span>
       </button>
     </li>

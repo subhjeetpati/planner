@@ -1,8 +1,8 @@
 import { useRef, useState, type FormEvent, type PointerEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { dayKey, formatDay, formatMonth, formatRepeat, type DayKey } from '../lib/dates';
-import { newId } from '../lib/data';
-import { activeHabits, changeDays, monthSoFar, orderAt, restartHabit, stopHabit, stoppedHabits, streak } from '../lib/habits';
+import { orderAt } from '../lib/data';
+import { activeHabits, changeDays, monthSoFar, newHabit, restartHabit, stopHabit, stoppedHabits, streak } from '../lib/habits';
 import { guessArea } from '../lib/parse';
 import { commit, commitWithUndo, useData } from '../lib/store';
 import type { Area, Data, Habit } from '../lib/types';
@@ -38,7 +38,7 @@ export function Habits() {
           <HabitForm
             onCancel={() => setOpen(null)}
             onSave={(name, area, days) => {
-              commit({ habits: [{ id: newId(), name, area, order: orderAt(habits, habits.length), periods: [{ start: today, end: null, days }] }] });
+              commit({ habits: [newHabit(data, name, area, days, today)] });
               setOpen(null);
             }}
           />

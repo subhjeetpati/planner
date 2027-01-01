@@ -2,6 +2,7 @@ import Dexie, { type Table } from 'dexie';
 import { useSyncExternalStore } from 'react';
 import { applyRows, emptyData, mergeRows, type Written } from './data';
 import { makeBackup, restoreRows, type Backup } from './backup';
+import { finishSetup } from './settings';
 import { showToast } from './toast';
 import { TABLES, type Data, type Row, type Rows } from './types';
 
@@ -11,6 +12,7 @@ import { TABLES, type Data, type Row, type Rows } from './types';
  */
 const db = new Dexie('planner');
 db.version(1).stores({ tasks: 'id', marks: 'id', habits: 'id', ticks: 'id', kept: 'id' });
+db.version(2).stores({ entries: 'id', streaks: 'id', slips: 'id', goals: 'id', settings: 'id' });
 
 let data: Data = emptyData();
 const listeners = new Set<() => void>();
@@ -66,4 +68,6 @@ export const keptBackup = async () => (await db.table<{ id: string; backup: Back
 export async function restore(backup: Backup) {
   await db.table('kept').put({ id: BEFORE_RESTORE, backup: makeBackup(data, new Date()) });
   commit(restoreRows(data, backup));
+  // Whoever brings their own data has no need of the first-time setup, and old backups don't say it was done.
+  commit(finishSetup());
 }

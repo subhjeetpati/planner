@@ -1,11 +1,16 @@
 import { useEffect, useState, type ChangeEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { APP_NAME } from '../config';
 import { makeBackup, readBackup, type Backup } from '../lib/backup';
 import { dayKey, formatDay, formatTime, minutesOf, yearOf } from '../lib/dates';
 import { openedAsApp, useOfflineReady } from '../lib/offline';
-import { currentData, keptBackup, restore } from '../lib/store';
+import { change, typedAreaName } from '../lib/settings';
+import { commit, currentData, keptBackup, restore, useData } from '../lib/store';
 import { showToast } from '../lib/toast';
+import { AREAS } from '../lib/types';
+import { useNow } from '../lib/useNow';
+import { NameField, TargetFields } from '../ui/ProfileFields';
+import { StreakSettings } from '../ui/StreakSettings';
 
 /** Saves a file: the share sheet on a phone, which offers Files, and a download anywhere else. */
 async function saveFile(backup: Backup) {
@@ -34,14 +39,33 @@ function savedWhen(backup: Backup): string {
 }
 
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
-const contents = ({ tables }: Backup) =>
-  `${count(tables.tasks?.length ?? 0, 'task')}, ${count(tables.habits?.length ?? 0, 'habit')} and ${count(tables.ticks?.filter((t) => 'done' in t && t.done).length ?? 0, 'habit tick')}`;
+function contents({ tables }: Backup): string {
+  const daysWritten = new Set(tables.entries?.map((entry) => ('day' in entry ? entry.day : ''))).size;
+  return [
+    count(tables.tasks?.length ?? 0, 'task'),
+    count(tables.habits?.length ?? 0, 'habit'),
+    count(tables.ticks?.filter((t) => 'done' in t && t.done).length ?? 0, 'habit tick'),
+    count(tables.streaks?.length ?? 0, 'streak'),
+    count(tables.goals?.length ?? 0, 'goal'),
+    `${count(daysWritten, 'day')} of check-ins`,
+  ].filter((part) => !part.startsWith('0 ')).join(', ') || 'nothing in it yet';
+}
 
 export function Settings() {
+  const { part } = useParams();
+  const data = useData();
+  const today = dayKey(useNow());
   const offline = useOfflineReady();
   const [chosen, setChosen] = useState<Backup | null>(null);
   const [problem, setProblem] = useState('');
   const [kept, setKept] = useState<Backup>();
+
+  useEffect(() => {
+    const section = part && document.getElementById(part);
+    if (!section) return;
+    section.scrollIntoView();
+    section.querySelector('h2')?.focus({ preventScroll: true });
+  }, [part]);
 
   useEffect(() => {
     keptBackup().then(setKept, () => {});
@@ -78,7 +102,32 @@ export function Settings() {
       <h1>Settings</h1>
 
       <section className="card section">
-        <h2>Backup</h2>
+        <h2>You</h2>
+        <NameField data={data} />
+      </section>
+
+      <section className="card section">
+        <h2>Daily targets</h2>
+        <TargetFields data={data} />
+      </section>
+
+      <StreakSettings data={data} today={today} />
+
+      <section className="card section">
+        <h2>Area names</h2>
+        <p className="muted">The colours and everything in each area stay the same.</p>
+        <div className="targets">
+          {AREAS.map((area, index) => (
+            <label key={area} className="field" style={{ '--area': `var(--${area})` }}>
+              <span><span className="dot" /> Area {index + 1}</span>
+              <input value={typedAreaName(data, area)} maxLength={12} autoComplete="off" enterKeyHint="done" onChange={(event) => commit(change(`area:${area}`, event.target.value))} />
+            </label>
+          ))}
+        </div>
+      </section>
+
+      <section className="card section" id="backup">
+        <h2 tabIndex={-1}>Backup</h2>
         <p className="muted">Until sync arrives, everything lives on this device only. Save a copy now and then.</p>
         <button type="button" className="main" onClick={() => void saveFile(makeBackup(currentData(), new Date()))}>Export everything</button>
         <label className="quiet file">

@@ -54,6 +54,9 @@ export const isDay = (value: unknown): value is DayKey =>
 
 export const addDays = (key: DayKey, days: number): DayKey => fromDayNumber(dayNumber(key) + days);
 
+/** How many days `to` is after `from`. */
+export const daysBetween = (from: DayKey, to: DayKey) => dayNumber(to) - dayNumber(from);
+
 /** 0 is Monday, 6 is Sunday. 1 January 1970 was a Thursday. */
 export const weekday = (key: DayKey) => (((dayNumber(key) + 3) % 7) + 7) % 7;
 
@@ -71,7 +74,7 @@ export const formatMonth = (key: DayKey) => format(key, { month: 'long' });
 
 /** "Today", "Tomorrow", "Yesterday", or "Fri 19 March", with the year when it isn't this one. */
 export function relativeDay(key: DayKey, today: DayKey): string {
-  const away = dayNumber(key) - dayNumber(today);
+  const away = daysBetween(today, key);
   if (away === 0) return 'Today';
   if (away === 1) return 'Tomorrow';
   if (away === -1) return 'Yesterday';

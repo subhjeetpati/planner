@@ -2,7 +2,6 @@ import type { DayKey } from './dates';
 
 export const AREAS = ['body', 'mind', 'work', 'life'] as const;
 export type Area = (typeof AREAS)[number];
-export const AREA_NAMES: Record<Area, string> = { body: 'Body', mind: 'Mind', work: 'Work', life: 'Life' };
 
 /**
  * Everything saved is a row that can be synced on its own: the latest edit to each row wins.
@@ -60,14 +59,53 @@ export interface Tick extends Row {
   done: boolean;
 }
 
+
+export const TRACKERS = ['water', 'sleep', 'move', 'read'] as const;
+export type Tracker = (typeof TRACKERS)[number];
+/** One thing written down about a day: a tracker, mood and energy from 1 to 5, or the one line. */
+export type EntryKind = Tracker | 'mood' | 'energy' | 'line';
+export interface Entry extends Row {
+  day: DayKey;
+  kind: EntryKind;
+  value: number | string;
+}
+
+/** Something being avoided. `start` is the day it was last done before counting began. */
+export interface Streak extends Row {
+  name: string;
+  order: number;
+  start: DayKey;
+}
+export interface Slip extends Row {
+  streakId: string;
+  day: DayKey;
+}
+
+export interface Goal extends Row {
+  title: string;
+  area: Area;
+  order: number;
+  doneOn: DayKey | null;
+}
+
+/** `name`, `target:water`, `area:body` and so on: a row each, so changing one never undoes another. */
+export interface Setting extends Row {
+  value: number | string | boolean;
+}
+
 export interface Tables {
   tasks: Task;
   marks: Mark;
   habits: Habit;
   ticks: Tick;
+  entries: Entry;
+  streaks: Streak;
+  slips: Slip;
+  goals: Goal;
+  settings: Setting;
 }
 export type TableName = keyof Tables;
-export const TABLES: readonly TableName[] = ['tasks', 'marks', 'habits', 'ticks'];
+export const TABLES: readonly TableName[] = ['tasks', 'marks', 'habits', 'ticks', 'entries', 'streaks', 'slips', 'goals', 'settings'];
 
 export type Data = { readonly [T in TableName]: ReadonlyMap<string, Tables[T]> };
 /** A row about to be saved. The save adds the time. */
